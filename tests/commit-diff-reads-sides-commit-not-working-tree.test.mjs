@@ -132,8 +132,9 @@ test('commit log opens a commit diff on click and the working copy on double cli
 
 test('terminal clears with the IDEA shortcut and tabs move between panes', () => {
   const client = readClient();
-  assert.match(client, /event\.key\.toLowerCase\(\) === 'k'/);
-  assert.match(client, /const emulator = focusedPaneRef\.current === 'right' \? splitEmulatorRef\.current : emulatorRef\.current;/);
+  const terminalClient = read('src/client/components/terminal/TerminalScreen.tsx') + '\n' + read('src/client/components/terminal/TerminalPanel.tsx');
+  assert.match(terminalClient, /function installTerminalKeyHandler\([\s\S]*?if \(action === 'clear'\) \{/);
+  assert.match(client, /emulator\.clear\(\);/);
   assert.match(client, /const moveToPane = React\.useCallback\(/);
   assert.match(client, /moveToPane\(source, 'right'\)/);
   assert.match(client, /moveToPane\(source, 'left'\)/);

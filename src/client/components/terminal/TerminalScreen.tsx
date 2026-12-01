@@ -2,10 +2,15 @@ import React from 'react';
 import { styles } from '../../ui/styles';
 import { EDITOR_BASE_FONT_WEIGHT, EDITOR_TERMINAL_FONT_STACK } from '../editor/editor-style-model';
 import {
+  copyTerminalText,
   createTerminalLinkProvider,
+  directTerminalShortcut,
+  handleTerminalPasteEvent,
   loadXterm,
   readEventStream,
   terminalMatches,
+  terminalLastBlockSelection,
+  writeTerminalText,
   type TerminalEmulator,
 } from '../../find-tool';
 import {
@@ -26,6 +31,7 @@ export interface TerminalFindState {
 
 export interface TerminalScreenProps {
   terminalId: string | null;
+  t: (key: string, params?: Record<string, unknown>) => string;
   terminals?: unknown[];
   fontSize: number;
   find: TerminalFindState | null;
@@ -36,6 +42,8 @@ export interface TerminalScreenProps {
   onInput?: (data: string) => void;
   onTitle?: (title: string) => void;
   onCwd?: (cwd: string) => void;
+  onClipboardNotice?: (message: string) => void;
+  onPastedText?: (text: string) => void;
   getCwd: () => string;
   focusGeneration?: number;
   reclaimFocus?: boolean;
@@ -49,14 +57,76 @@ interface TerminalScreenHandlers {
   onInput?: (data: string) => void;
   onTitle?: (title: string) => void;
   onCwd?: (cwd: string) => void;
+  onClipboardNotice?: (message: string) => void;
+  onPastedText?: (text: string) => void;
 }
 
 interface XtermFitAddon {
   fit: () => void;
 }
 
+/**
+ * Install IDEA's macOS terminal clipboard and clear keys at xterm's own key
+ * boundary.
+ *
+ * The desktop shell owns Command+C/V accelerators, so an async Clipboard API
+ * branch in a React listener can lose the event before it reaches the PTY.
+ * This handler is attached to every xterm, including a terminal moved into the
+ * editor area.
+ * @param emulator - opened xterm instance.
+ * @param getTerminalId - reads the live PTY identity for the current tab.
+ * @param getTranslation - reads the current localizer without remounting xterm.
+ * @param onClipboardNotice - transient clipboard failure/report callback.
+ * @returns whether this build exposes xterm's custom key handler.
+ */
+function installTerminalKeyHandler(
+  emulator: TerminalEmulator,
+  getTerminalId: () => string | null,
+  getTranslation: () => (key: string, params?: Record<string, unknown>) => string,
+  onClipboardNotice?: (message: string) => void,
+): boolean {
+  if (typeof emulator.attachCustomKeyEventHandler !== 'function') return false;
+  emulator.attachCustomKeyEventHandler((event) => {
+    if (event.type !== 'keydown') return true;
+    const selection = typeof emulator.getSelection === 'function' ? emulator.getSelection() : '';
+    const action = directTerminalShortcut(event, selection !== '');
+    if (action === 'copy') {
+      event.preventDefault();
+      event.stopPropagation();
+      copyTerminalText(emulator, selection, getTranslation(), onClipboardNotice);
+      return false;
+    }
+    if (action === 'copyBlock') {
+      event.preventDefault();
+      event.stopPropagation();
+      const range = terminalLastBlockSelection(emulator.buffer?.active);
+      if (range === null) return false;
+      emulator.selectLines?.(range.start, range.end);
+      emulator.focus?.();
+      const text = typeof emulator.getSelection === 'function' ? emulator.getSelection() : '';
+      copyTerminalText(emulator, text, getTranslation(), onClipboardNotice);
+      return false;
+    }
+    if (action === 'paste') {
+      /* Let the browser deliver the native paste event. Its clipboardData is
+         available in Web over plain HTTP where navigator.clipboard is not. */
+      return true;
+    }
+    if (action === 'clear') {
+      event.preventDefault();
+      event.stopPropagation();
+      emulator.clear();
+      emulator.clearSelection();
+      return false;
+    }
+    return true;
+  });
+  return true;
+}
+
 function TerminalScreen({
   terminalId,
+  t,
   fontSize,
   find,
   onGrid,
@@ -65,6 +135,8 @@ function TerminalScreen({
   onEmulator,
   onInput,
   onTitle,
+  onClipboardNotice,
+  onPastedText,
   /* The shell's own directory reports (OSC 7); without it here the emulator
      would call an `undefined` name and take the pane down. */
   onCwd,
@@ -88,6 +160,10 @@ function TerminalScreen({
   const replayMetadataRef = React.useRef<ReturnType<typeof terminalSnapshotMetadata>>({});
   const suppressMetadataRef = React.useRef(false);
   const handlersRef = React.useRef<TerminalScreenHandlers>({});
+  const terminalIdRef = React.useRef(terminalId);
+  const translationRef = React.useRef(t);
+  terminalIdRef.current = terminalId;
+  translationRef.current = t;
   /* Every callback the emulator mount may call must be registered here; a new one
      that is passed in but not listed stays `undefined` and fails silently (round
      122: `onCwd` was missing, so OSC 7 never reached the terminal state). */
@@ -99,6 +175,8 @@ function TerminalScreen({
     onInput,
     onTitle,
     onCwd,
+    onClipboardNotice,
+    onPastedText,
   };
   const measureGrid = React.useCallback((): void => {
     const node = hostRef.current;
@@ -153,6 +231,7 @@ function TerminalScreen({
     const node = hostRef.current;
     if (node === null) return;
     let disposed = false;
+    let removePaste = (): void => {};
     loadXterm().then(
       ({ Terminal, FitAddon }) => {
         if (disposed || node === null) return;
@@ -168,6 +247,34 @@ function TerminalScreen({
         const fit = new FitAddon();
         emulator.loadAddon(fit);
         emulator.open(node);
+        installTerminalKeyHandler(
+          emulator,
+          () => terminalIdRef.current,
+          () => translationRef.current,
+          (message) => handlersRef.current.onClipboardNotice?.(message),
+        );
+        const paste = (event: ClipboardEvent): void => {
+          handleTerminalPasteEvent(event, (text) => {
+            const currentTerminalId = terminalIdRef.current;
+            if (currentTerminalId !== null) {
+              void writeTerminalText(
+                emulator,
+                { id: currentTerminalId, state: 'running' },
+                text,
+                translationRef.current,
+              ).then((written) => {
+                if (written) {
+                  handlersRef.current.onPastedText?.(text);
+                  if (text.trimEnd().includes('\n')) {
+                    handlersRef.current.onClipboardNotice?.(translationRef.current('editor.terminalPasted'));
+                  }
+                }
+              });
+            }
+          });
+        };
+        node.addEventListener('paste', paste, true);
+        removePaste = () => node.removeEventListener('paste', paste, true);
         emulator.onData((data) => handlersRef.current.onInput?.(data));
         /* Shells publish their title over OSC 0/2; follow it like IDEA's terminal tabs. */
         emulator.onTitleChange((title) => {
@@ -200,6 +307,7 @@ function TerminalScreen({
     );
     return () => {
       disposed = true;
+      removePaste();
       emulatorRef.current?.dispose();
       emulatorRef.current = null;
       fitRef.current = null;

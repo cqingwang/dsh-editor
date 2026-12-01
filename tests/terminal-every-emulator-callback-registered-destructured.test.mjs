@@ -25,6 +25,8 @@ test('every emulator callback is registered AND destructured', () => {
     .map((name) => name.trim())
     .filter(Boolean);
   assert.ok(registered.includes('onCwd'), `handlersRef must include onCwd: ${registered.join(', ')}`);
+  assert.ok(registered.includes('onClipboardNotice'), 'handlersRef must include onClipboardNotice');
+  assert.ok(registered.includes('onPastedText'), 'handlersRef must include onPastedText');
 
   const destructure = /function TerminalScreen\(\{([\s\S]*?)\}: TerminalScreenProps\) \{/.exec(source);
   assert.notEqual(destructure, null);
@@ -33,6 +35,8 @@ test('every emulator callback is registered AND destructured', () => {
     .map((line) => line.replace(/\/\*[\s\S]*?\*\//g, '').trim())
     .filter(Boolean);
   assert.ok(params.includes('onCwd'), `TerminalScreen must destructure onCwd: ${params.join(', ')}`);
+  assert.ok(params.includes('onClipboardNotice'), 'TerminalScreen must destructure onClipboardNotice');
+  assert.ok(params.includes('onPastedText'), 'TerminalScreen must destructure onPastedText');
 });
 
 test('the menu actions read the live directory', () => {

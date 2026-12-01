@@ -12,6 +12,7 @@ test('EditorTerminalTab is a reusable TSX terminal view', async () => {
   assert.match(tab, /data-dsh-editor-terminal-tab=\{terminal\.id\}/u);
   assert.match(tab, /terminalReturnToDock/u);
   assert.match(tab, /<TerminalScreen/u);
+  assert.match(tab, /t=\{t\}/u);
   assert.match(tab, /onInput=\{\(data\) => onInput\(terminal\.id, data\)\}/u);
   assert.doesNotMatch(tab, /React\.createElement/u);
 });

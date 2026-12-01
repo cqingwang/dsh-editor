@@ -208,6 +208,7 @@ export interface TerminalEmulator {
   selectAll: () => void;
   selectLines: (start: number, end: number) => void;
   scrollToLine: (line: number) => void;
+  attachCustomKeyEventHandler?: (handler: (event: KeyboardEvent) => boolean) => void;
   write: (data: string, callback?: () => void) => void;
 }
 
@@ -1498,17 +1499,18 @@ export function moveTerminalSelection(
  * shell. Ctrl+C is deliberately excluded: without Meta it remains SIGINT.
  * @param {KeyboardEvent|object} event - key event.
  * @param {boolean} hasSelection - whether the focused terminal has text selected.
- * @returns {'newTab'|'copy'|'paste'|null} direct terminal action.
+ * @returns {'newTab'|'copy'|'copyBlock'|'paste'|'clear'|null} direct terminal action.
  */
 export function directTerminalShortcut(
   event: FindShortcutEvent,
   hasSelection: boolean,
-): 'newTab' | 'copy' | 'copyBlock' | 'paste' | null {
+): 'newTab' | 'copy' | 'copyBlock' | 'paste' | 'clear' | null {
   if (!event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return null;
   const key = typeof event.key === 'string' ? event.key.toLowerCase() : '';
   if (key === 't') return 'newTab';
   if (key === 'c') return hasSelection ? 'copy' : 'copyBlock';
   if (key === 'v') return 'paste';
+  if (key === 'k') return 'clear';
   return null;
 }
 
@@ -1873,9 +1875,7 @@ export function terminalMenuModel(input: TerminalMenuInput): { items: TerminalMe
         label: t('editor.terminalCopy'),
         shortcut: '⌘C',
         disabled: selection === '',
-        run: () => {
-          if (selection !== '') void navigator.clipboard?.writeText(selection).catch(() => {});
-        },
+        run: () => copyTerminalText(emulator, selection, t, onClipboardError),
       },
       {
         id: 'copyBlock',
@@ -1887,11 +1887,7 @@ export function terminalMenuModel(input: TerminalMenuInput): { items: TerminalMe
           emulator.selectLines(range.start, range.end);
           emulator.focus?.();
           const text = typeof emulator.getSelection === 'function' ? emulator.getSelection() : '';
-          if (text !== '') {
-            void Promise.resolve(navigator.clipboard?.writeText(text)).catch(() => {
-              onClipboardError?.(t('editor.clipboardWriteFailed'));
-            });
-          }
+          copyTerminalText(emulator, text, t, onClipboardError);
         },
       },
       {
@@ -2189,10 +2185,103 @@ export function pushPasteHistory(history: unknown, text: unknown): string[] {
   return [value, ...current.filter((entry) => entry !== value)].slice(0, 10);
 }
 
+/**
+ * Copy exact terminal text through the browser's native copy event.
+ *
+ * `navigator.clipboard.writeText` is rejected in parts of Electron's sandboxed
+ * `dsh-app://` surface. A selected textarea plus `execCommand('copy')` follows
+ * the same trusted gesture path as xterm's own copy handler; the terminal keeps
+ * its selection because focus returns after the temporary node is removed.
+ * @param emulator - focused terminal instance.
+ * @param text - exact selected text.
+ * @param t - locale lookup for the visible outcome.
+ * @param onNotice - transient status callback.
+ */
+export function copyTerminalText(
+  emulator: TerminalEmulator,
+  text: unknown,
+  t: (key: string) => string,
+  onNotice?: (message: string) => void,
+): void {
+  const value = typeof text === 'string' ? text : '';
+  if (value === '') return;
+  const root = window.document;
+  const copy = root.createElement('textarea');
+  copy.value = value;
+  copy.setAttribute('readonly', '');
+  copy.style.position = 'fixed';
+  copy.style.left = '-10000px';
+  copy.style.top = '0';
+  copy.style.opacity = '0';
+  root.body.appendChild(copy);
+  try {
+    copy.select();
+    if (!root.execCommand('copy')) throw new Error('copy refused');
+    onNotice?.(t('editor.copiedToClipboard'));
+  } catch {
+    onNotice?.(t('editor.clipboardWriteFailed'));
+  } finally {
+    copy.remove();
+    emulator.focus?.();
+  }
+}
+
 function pasteHistoryPreview(text: unknown, limit = 60): string {
   const normalized = (typeof text === 'string' ? text : '').replace(/\r\n?/g, '\n').replace(/\n/g, '↵');
   if (normalized.length <= limit) return normalized;
   return `${normalized.slice(0, Math.max(0, limit - 1))}…`;
+}
+
+/**
+ * Route one terminal-paste ClipboardEvent through the terminal owner.
+ *
+ * A native paste event carries the system clipboard even when the async
+ * Clipboard API is unavailable in Desktop or Web. Stop xterm from inserting the
+ * text itself: this surface must apply IDEA's multi-line confirmation and send
+ * the confirmed text to the active PTY exactly once.
+ * @param event - native paste event from xterm or its host element.
+ * @param paste - owner callback for the plain-text value.
+ * @returns true when the event carried text and was consumed.
+ */
+export function handleTerminalPasteEvent(
+  event: Pick<ClipboardEvent, 'clipboardData' | 'preventDefault' | 'stopPropagation'> | null | undefined,
+  paste: (text: string) => void,
+): boolean {
+  const text = event?.clipboardData?.getData('text/plain') ?? '';
+  if (text === '') return false;
+  event?.preventDefault?.();
+  event?.stopPropagation?.();
+  paste(text);
+  return true;
+}
+
+/**
+ * Keep IDEA's terminal shortcuts local to a focused xterm.
+ *
+ * DSH dispatches global shortcuts from a window capture listener before xterm
+ * sees a key. In Desktop and Web ⌘K can therefore open Search Sessions before
+ * the terminal clears. This earlier capture listener marks only ⌘K as already
+ * handled, so Ctrl+C remains SIGINT and xterm keeps ownership of clipboard
+ * shortcuts.
+ * @param target - event target or currently focused element.
+ * @param event - keydown-like event.
+ * @returns true when the focused terminal owns this shortcut.
+ */
+export function terminalOwnsShortcut(
+  target: EventTarget | null | undefined,
+  event:
+    | (Partial<Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>>)
+    | null
+    | undefined,
+): boolean {
+  if (!(target instanceof Element) || target.closest('.xterm') === null || event === null || event === undefined) {
+    return false;
+  }
+  if (!event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return false;
+  const key = String(event.key ?? event.code ?? '')
+    .replace(/^Key/u, '')
+    .toLowerCase();
+  return key === 'k';
 }
 
 export async function writeTerminalText(
@@ -2200,12 +2289,13 @@ export async function writeTerminalText(
   active: TerminalTabIdentity | null,
   text: unknown,
   t: (key: string, params?: Record<string, unknown>) => string,
+  confirmPaste: (message: string) => boolean = window.confirm,
 ): Promise<boolean | undefined> {
   if (active === null || active.state === 'exited') return;
   if (typeof text !== 'string' || text === '') return false;
   const lines = text.trimEnd().split('\n').length;
   /* IDEA's wording: say how much is about to be pasted before it runs. */
-  if (lines > 1 && !window.confirm(t('editor.terminalPasteConfirm', { count: lines }))) return false;
+  if (lines > 1 && !confirmPaste(t('editor.terminalPasteConfirm', { count: lines }))) return false;
   await callTerminal({ op: 'write', id: active.id, data: text }).catch(() => {});
   emulator.focus();
   return true;
@@ -2217,11 +2307,12 @@ export async function pasteIntoTerminal(
   t: (key: string, params?: Record<string, unknown>) => string,
   onRefused?: (message: string) => void,
   onPasted?: (text: string) => void,
+  readClipboard: () => Promise<string> = async () => (await navigator.clipboard?.readText()) ?? '',
 ): Promise<void> {
   if (active === null || active.state === 'exited') return;
   let text = '';
   try {
-    text = (await navigator.clipboard?.readText()) ?? '';
+    text = await readClipboard();
   } catch {
     /* Refused or empty: tell the user instead of pretending the paste worked. */
     onRefused?.(t('editor.clipboardReadFailed'));

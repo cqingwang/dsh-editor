@@ -161,64 +161,66 @@ export function installStyles(): void {
     '  min-width: 0 !important;',
     '  box-sizing: border-box !important;',
     '}',
-    /* The composer is anchored to the BOTTOM of the visible chat column. It used to
-           inherit the `sticky; bottom: 0` the host gives it, which stuck the input box
-           to the container's TOP (y=31, over the editor) as soon as the conversation
-           ran past one screen. */
+    /* The composer keeps the host's `sticky; bottom: 0` anchor. This surface's own
+           `[data-conversation-scroll]` frame is the scrollport, so sticky resolves
+           against the visible chat viewport on every render. Absolute positioning
+           here used to anchor to the chat body's full content height instead; once
+           that body was a scroll container, wheel movement carried the input box off
+           screen with the transcript. The old hash-named View-area rule no longer
+           exists in the host, so it could not repair that containing block. */
     '[data-dsh-editor-active] [data-composer-seat] {',
-    '  position: absolute !important;',
+    '  position: sticky !important;',
     '  bottom: 0 !important;',
-    '  right: 0 !important;',
+    '  margin-top: auto !important;',
     '  width: var(--dsh-editor-chat-width, 35%) !important;',
-    '  margin-left: 0 !important;',
+    '  margin-left: var(--dsh-editor-chat-offset, 65%) !important;',
+    '  margin-right: 0 !important;',
     '  z-index: 4 !important;',
     '}',
     '[data-dsh-editor-active] [data-conversation-scroll] {',
-    '  overflow: hidden !important;',
-    '  position: relative !important;',
+    /* The host's structural scrollport is the only element that owns the conversation
+           transcript. Keep it scrollable: turning it into `overflow: hidden` made the
+           whole active body a content-height box, so the composer drifted with the
+           transcript instead of staying at the bottom of the visible column.
+           `!important` on `position` also defeats
+           `.scrollBody:has([data-conversation-composer-overlay])`, which intentionally
+           makes this same element the absolute containing block for modal overlays. */
+    '  overflow-x: hidden !important;',
+    '  overflow-y: auto !important;',
     '  z-index: 1 !important;',
-    '  pointer-events: none !important;',
     '}',
-    /* The conversation slot used to measure 0px tall here (only its child View
-           area had a height), so the message list overflowed visibly and the wheel
-           found no scroller: the chat could not be scrolled at all. Give every
-           wrapper in the chat column a full-height chain. */
+    /* Keep the chat column's own content-height chain. In the active phase the host
+           deliberately lets the transcript grow (`flex: 1 0 auto`) inside its
+           scrollport. Forcing `height: 100%` on the column and its child would cap the
+           transcript at one viewport and clip the messages behind it. */
     '[data-dsh-editor-active] [data-conversation-scroll] [data-slot="conversation.session"] {',
-    '  height: 100% !important;',
+    '  flex: none !important;',
     '}',
     '[data-dsh-editor-active] [data-conversation-scroll] [data-slot="conversation.session"] > div {',
-    '  height: 100% !important;',
-    '  min-height: 0 !important;',
+    '  flex: none !important;',
+    '  min-height: auto !important;',
     '}',
     /* The scroll body spans the WHOLE conversation area (1218px here), of which the
            editor owns the left majority. It must therefore stay transparent to the pointer,
            or it swallows every click meant for the editor; the chat column's own
            subtree re-enables events below. */
-    /* The View area is the host's own viewport for the conversation: it is the
-           element that actually has the height, so the scrolling belongs here. The
-           outer body must NOT scroll — it is `position: relative`, and turning it into
-           a scroll container also makes it the containing block for the composer's
-           `sticky; bottom: 0`, which glued the input box to the container's TOP
-           (y=31, over the editor) once a conversation ran past one screen. */
-    /* The composer is a sticky overlay at the bottom of the column, so without this
-           the last lines ("深度搜索中，用时 3 秒") hide BEHIND it. The padding matches the
-           seat's measured height; content scrolls clear of the input box. */
-    '[data-dsh-editor-active] [data-conversation-scroll] .tnXGgG_column {',
-    '  padding-bottom: 132px !important;',
-    '}',
-    '[data-dsh-editor-active] [data-conversation-scroll] .kiGsTW_viewArea {',
-    /* The shorthand too: the host sets `overflow: hidden` on this class, and a
-           longhand-only override loses to it when both are !important. */
-    '  overflow: auto !important;',
-    '  overflow-y: auto !important;',
-    '  overscroll-behavior: contain;',
+    /* The View area is not the scrollport in this host. It must stay in normal flow so
+           the transcript's real height contributes to the scroll range; making it a
+           second scroller left the composer anchored to the wrong box. A selectable
+           copy overlay (`data-conversation-composer-overlay`) intentionally lets the
+           host switch this View to `overflow: hidden`, so only layout is overridden. */
+    '[data-dsh-editor-active] [data-conversation-scroll] [data-slot="conversation.session"] > div > div {',
+    '  flex: none !important;',
+    '  min-height: auto !important;',
     '}',
     /* The column opens events up so the wheel reaches it; the outer body stays
            transparent so editor and tree clicks pass through. */
     '[data-dsh-editor-active] [data-conversation-scroll] [data-slot="conversation.session"] > div {',
     '  pointer-events: auto !important;',
     '}',
-    /* The Chat column and composer keep receiving input; the empty left area lets clicks reach the editor host. */
+    /* The Chat column and composer keep receiving input. The scroll body spans the
+           whole conversation area, so it re-enables only the chat column through its
+           own subtree; that keeps editor and tree clicks outside the column working. */
     '[data-dsh-editor-active] [data-conversation-scroll] [data-slot="conversation.session"] *',
     ',',
     '[data-dsh-editor-active] [data-conversation-scroll] [data-composer-seat],',
@@ -237,12 +239,6 @@ export function installStyles(): void {
     '[data-dsh-editor-active] [data-conversation-scroll] {',
     '  overscroll-behavior: contain;',
     '}',
-    /* The composer seat must be pinned to the CONVERSATION AREA, not to the
-           scroller: once the scroll body became `overflow-y: auto` it also became the
-           containing block for the seat's `position: sticky; bottom: 0`, so any
-           conversation longer than a screen stuck the input box to the container's TOP
-           (measured at y=31, on top of the editor). Absolute positioning against the
-           scroll region keeps it at the bottom in every case. */
     '[data-dsh-editor-active] [data-width-handle] { display: none !important; }',
     /* The chat column's drag handle: an 8px grab strip with a visible
            2px resting line, so the draggable edge is legible without hovering. */

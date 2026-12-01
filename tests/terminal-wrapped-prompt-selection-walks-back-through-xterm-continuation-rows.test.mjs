@@ -53,8 +53,9 @@ test('wrapped prompt selection walks back through xterm continuation rows', () =
 
 test('Terminal menu exposes IDEA Copy Block through the last block helper', () => {
   const factory = new Function(
+    'copyTerminalText',
     `${extractFunction('terminalAbsoluteCursorRow')}; ${extractFunction('terminalLastBlockSelection')}; ${extractFunction('terminalMenuModel')}; return terminalMenuModel;`,
-  )();
+  );
   const calls = [];
   const buffer = bufferWith(['', 'BLOCK', '']);
   const emulator = {
@@ -63,7 +64,8 @@ test('Terminal menu exposes IDEA Copy Block through the last block helper', () =
     selectLines: (...args) => calls.push(['selectLines', ...args]),
     focus: () => calls.push(['focus']),
   };
-  const model = factory({
+  const copyTerminalText = (...args) => calls.push(['copy', ...args.slice(1, 2)]);
+  const model = factory(copyTerminalText)({
     t: (key) => key,
     emulator,
     active: { id: 't1', state: 'running' },
@@ -80,6 +82,7 @@ test('Terminal menu exposes IDEA Copy Block through the last block helper', () =
   assert.deepEqual(calls, [
     ['selectLines', 1, 1],
     ['focus'],
+    ['copy', 'BLOCK'],
   ]);
 });
 

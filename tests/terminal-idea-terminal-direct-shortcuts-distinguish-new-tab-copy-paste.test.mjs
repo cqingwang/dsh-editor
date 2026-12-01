@@ -35,29 +35,34 @@ const directTerminalShortcut = new Function(
   `${extractFunction('directTerminalShortcut')}; return directTerminalShortcut;`,
 )();
 
-test('IDEA terminal direct shortcuts distinguish new tab, copy, and paste', () => {
+test('IDEA terminal direct shortcuts distinguish new tab, copy, paste, and clear', () => {
   assert.equal(directTerminalShortcut({ metaKey: true, ctrlKey: false, altKey: false, shiftKey: false, key: 't' }, false), 'newTab');
   assert.equal(directTerminalShortcut({ metaKey: true, ctrlKey: false, altKey: false, shiftKey: false, key: 'c' }, true), 'copy');
   assert.equal(directTerminalShortcut({ metaKey: true, ctrlKey: false, altKey: false, shiftKey: false, key: 'c' }, false), 'copyBlock');
   assert.equal(directTerminalShortcut({ metaKey: true, ctrlKey: false, altKey: false, shiftKey: false, key: 'v' }, false), 'paste');
+  assert.equal(directTerminalShortcut({ metaKey: true, ctrlKey: false, altKey: false, shiftKey: false, key: 'k' }, false), 'clear');
 });
 
 test('Ctrl+C remains an interrupt and shifted clipboard shortcuts keep their existing path', () => {
   assert.equal(directTerminalShortcut({ metaKey: false, ctrlKey: true, altKey: false, shiftKey: false, key: 'c' }, true), null);
+  assert.equal(directTerminalShortcut({ metaKey: false, ctrlKey: true, altKey: false, shiftKey: false, key: 'k' }, false), null);
   assert.equal(directTerminalShortcut({ metaKey: true, ctrlKey: false, altKey: false, shiftKey: true, key: 'c' }, true), null);
   assert.equal(directTerminalShortcut({ metaKey: true, ctrlKey: false, altKey: false, shiftKey: true, key: 'v' }, false), null);
 });
 
-test('terminal keyboard handler wires direct shortcuts to the focused pane', () => {
-  const handler = source.slice(
-    source.indexOf("if (document.activeElement?.closest('[data-dsh-editor-terminal]') == null) return;"),
-    source.indexOf('/* ⌘⇧T reopens the most recently closed terminal', source.indexOf("if (document.activeElement?.closest('[data-dsh-editor-terminal]') == null) return;")),
-  );
-  assert.match(handler, /const directShortcut = directTerminalShortcut\(/);
-  assert.match(handler, /directShortcut === 'newTab'/);
-  assert.match(handler, /directShortcut === 'copy'/);
-  assert.match(handler, /directShortcut === 'paste'/);
-  assert.match(handler, /document\.activeElement\?\.closest\('\[data-dsh-terminal-pane\]'\)/);
+test('the shared terminal screen owns clipboard and clear shortcuts', () => {
+  const screen = readFileSync(join(root, 'src/client/components/terminal/TerminalScreen.tsx'), 'utf8');
+  const panel = readFileSync(join(root, 'src/client/components/terminal/TerminalPanel.tsx'), 'utf8');
+  assert.match(screen, /emulator\.attachCustomKeyEventHandler\(\(event\) => \{/);
+  assert.match(screen, /if \(action === 'copy'\) \{/);
+  assert.match(screen, /if \(action === 'copyBlock'\) \{/);
+  assert.match(screen, /if \(action === 'paste'\) \{/);
+  assert.match(screen, /if \(action === 'clear'\) \{/);
+  assert.match(screen, /copyTerminalText\(emulator, selection/);
+  assert.match(screen, /emulator\.clear\(\);/);
+  assert.doesNotMatch(panel, /directShortcut === 'copy'/);
+  assert.doesNotMatch(panel, /directShortcut === 'paste'/);
+  assert.doesNotMatch(panel, /event\.key\.toLowerCase\(\) === 'k'/);
 });
 
 test('terminal New action advertises IDEA ⌘T', () => {

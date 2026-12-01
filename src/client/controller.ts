@@ -17,6 +17,7 @@ import {
 import { focusSurfaceWhenReady } from './components/ui/focus-surface';
 import { isDesktopHarnessSurface, isDirectoryBrowseUnavailable } from './components/project/workspace-directory-model';
 import { basename, callWorkspaceDirectoryPicker, translate } from './editor-core';
+import { terminalOwnsShortcut } from './find-tool';
 import {
   CHAT_WIDTH_DEFAULT,
   chatLayoutWidth,
@@ -97,6 +98,26 @@ interface WorkspacesService {
 interface UiWorkspaceService {
   startSession?: (workspaceId: string, options?: { clearPreviousDraft?: boolean }) => unknown;
   listDirectory?: (path?: string, signal?: AbortSignal) => Promise<unknown>;
+}
+
+interface HostShortcutInput {
+  type?: string;
+  gesture?: {
+    code?: string;
+    control?: boolean;
+    alt?: boolean;
+    shift?: boolean;
+    meta?: boolean;
+  };
+  context?: {
+    target?: EventTarget | null;
+    region?: string;
+  };
+  consume?: () => void;
+}
+
+interface ShortcutsService {
+  observeFixedInput?: (listener: (input: HostShortcutInput) => void) => () => void;
 }
 
 type ControllerContext = import('@deepseek-ai/cordis').Context & {
@@ -384,6 +405,32 @@ function createController(ctx: ControllerContext): void {
       return undefined;
     }
   };
+  const shortcuts = serviceOf<ShortcutsService>('shortcuts');
+  if (typeof shortcuts?.observeFixedInput === 'function') {
+    ctx.effect(
+      () =>
+        shortcuts.observeFixedInput?.((input) => {
+          if (input.type !== 'keydown' || input.context?.region !== 'terminal') return;
+          const gesture = input.gesture;
+          if (
+            !terminalOwnsShortcut(input.context.target, {
+              code: gesture?.code,
+              metaKey: gesture?.meta,
+              ctrlKey: gesture?.control,
+              altKey: gesture?.alt,
+              shiftKey: gesture?.shift,
+            })
+          ) {
+            return;
+          }
+          /* DSH's global shortcut dispatcher runs after this hook. Premarking
+               the terminal chord prevents Search Sessions (⌘K) from stealing it
+               while leaving the command to the focused xterm. */
+          input.consume?.();
+        }),
+      'dsh-editor: terminal shortcut priority',
+    );
+  }
 
   const findBody = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-conversation-region="chat"]');
   const findTablist = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-conversation-tabs]');
@@ -878,6 +925,23 @@ function createController(ctx: ControllerContext): void {
   }
 
   /**
+   * Resolve the host's structural conversation scrollport.
+   *
+   * The scroll owner is the direct `[data-conversation-scroll]` child of the chat
+   * body. The old `.kiGsTW_viewArea` hash class changed between host builds and
+   * disappeared entirely, which silently broke wheel pinning while the CSS still
+   * pointed at it. The data attribute is the host's stable layout contract.
+   * @param container - the conversation body.
+   * @returns the scrollport, or null before the host mounts it.
+   */
+  function chatScrollArea(container: HTMLElement): HTMLElement | null {
+    return (
+      container.querySelector<HTMLElement>(':scope > [data-conversation-scroll]') ??
+      container.querySelector<HTMLElement>('[data-conversation-scroll]')
+    );
+  }
+
+  /**
    * Drive the chat scroller from wheel events the flow would otherwise swallow.
    *
    * The message nodes are interactive (buttons, code blocks) and take the wheel
@@ -900,12 +964,12 @@ function createController(ctx: ControllerContext): void {
         /* Resolve the container at event time: the Session can remount it, and a
              captured node would stop matching after the first rebuild. */
         const container = document.querySelector('[data-dsh-chat-wheel]');
-        if (container === null) return;
+        if (!(container instanceof HTMLElement)) return;
         if (event.ctrlKey || event.metaKey) return;
         if (!(event.target instanceof Element) || !container.contains(event.target)) return;
         /* Only the chat column may scroll, never the empty left area. */
         const seat = container.querySelector('[data-composer-seat]');
-        const area = container.querySelector('.kiGsTW_viewArea');
+        const area = chatScrollArea(container);
         if (area === null) return;
         const rect = container.getBoundingClientRect();
         const columnLeft = rect.width * (1 - chatWidth / 100);
@@ -945,7 +1009,7 @@ function createController(ctx: ControllerContext): void {
    * @returns {void}
    */
   function pinChatToBottom(container: HTMLElement): void {
-    const area = container.querySelector('.kiGsTW_viewArea');
+    const area = chatScrollArea(container);
     if (area === null) return;
     const max = area.scrollHeight - area.clientHeight;
     if (max <= 0) return;
@@ -968,7 +1032,7 @@ function createController(ctx: ControllerContext): void {
    * @returns {void}
    */
   function ensureChatJump(container: HTMLElement): void {
-    const area = container.querySelector('.kiGsTW_viewArea');
+    const area = chatScrollArea(container);
     if (area === null) return;
     if (container.__dshEditorJump === true) {
       updateChatJump(container);
@@ -985,7 +1049,7 @@ function createController(ctx: ControllerContext): void {
     badge.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
-      const live = container.querySelector('.kiGsTW_viewArea');
+      const live = chatScrollArea(container);
       if (live !== null) live.scrollTop = live.scrollHeight - live.clientHeight;
       updateChatJump(container);
     });
@@ -1005,7 +1069,7 @@ function createController(ctx: ControllerContext): void {
     if (container.__dshEditorJumpObserver === undefined) {
       let lastHeight = area.scrollHeight;
       const observer = new MutationObserver(() => {
-        const live = container.querySelector('.kiGsTW_viewArea');
+        const live = chatScrollArea(container);
         if (live === null) return;
         const height = live.scrollHeight;
         if (height > lastHeight) {
@@ -1030,7 +1094,7 @@ function createController(ctx: ControllerContext): void {
    */
   function updateChatJump(container: HTMLElement): void {
     const badge = container.querySelector<HTMLElement>('[data-dsh-chat-jump]');
-    const area = container.querySelector<HTMLElement>('.kiGsTW_viewArea');
+    const area = chatScrollArea(container);
     if (badge === null || area === null) return;
     const max = area.scrollHeight - area.clientHeight;
     /* `hasNew` is the scroll position itself here: any scrolled-away state means
@@ -1197,7 +1261,7 @@ function createController(ctx: ControllerContext): void {
           pinTries += 1;
           if (
             pinTries < 40 &&
-            body.querySelector('.kiGsTW_viewArea') !== null &&
+            chatScrollArea(body) !== null &&
             body.getAttribute('data-dsh-chat-pinned') !== '1'
           ) {
             window.requestAnimationFrame(pinTick);

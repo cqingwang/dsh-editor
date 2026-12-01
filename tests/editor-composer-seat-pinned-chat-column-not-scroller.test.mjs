@@ -6,52 +6,83 @@ import test from 'node:test';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const source = readFileSync(join(root, 'lib/client.js'), 'utf8');
+const controller = readFileSync(join(root, 'src/client/controller.ts'), 'utf8');
 
-test('the composer seat is pinned to the chat column, not to the scroller', () => {
-  /* Round 94 made the scroll body `overflow-y: auto`; that turned it into the
-     containing block for the composer's `position: sticky; bottom: 0`, and with a
-     conversation longer than one screen the input box stuck to the container's TOP
-     (measured at y=31, i.e. over the editor) instead of the bottom. */
-  const start = source.indexOf("'[data-dsh-editor-active] [data-composer-seat] {',");
-  assert.notEqual(start, -1, 'the composer seat needs an explicit rule');
-  const block = source.slice(start, start + 400);
-  /* `sticky` alone was the bug: with the content overflowing it stuck to the top. */
-  assert.match(block, /position: absolute !important;/);
+function cssRule(selector) {
+  const marker = `'${selector} {',`;
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, `missing rule: ${selector}`);
+  const end = source.indexOf("      '}',", start);
+  assert.notEqual(end, -1, `unterminated rule: ${selector}`);
+  return source.slice(start, end + "      '}',".length);
+}
+
+test('the composer remains sticky inside the host scrollport', () => {
+  /* The host's active-phase layout pins the composer with `position: sticky;
+     bottom: 0`. Converting that to absolute positioning anchored the input to the
+     chat body's full content height, so scrolling carried it off screen. */
+  const block = cssRule('[data-dsh-editor-active] [data-composer-seat]');
+  assert.match(block, /position: sticky !important;/);
   assert.match(block, /bottom: 0 !important;/);
+  assert.match(block, /margin-top: auto !important;/);
+  assert.doesNotMatch(block, /position: absolute !important;/);
 });
 
-test('the seat keeps the chat column geometry', () => {
-  const start = source.indexOf("'[data-dsh-editor-active] [data-composer-seat] {',");
-  const block = source.slice(start, start + 600);
+test('the seat keeps the chat column geometry without a percentage-width child', () => {
+  const block = cssRule('[data-dsh-editor-active] [data-composer-seat]');
   assert.match(block, /width: var\(--dsh-editor-chat-width, 35%\) !important;/);
-  assert.match(block, /right: 0 !important;/);
+  assert.match(block, /margin-left: var\(--dsh-editor-chat-offset, 65%\) !important;/);
+  assert.match(block, /margin-right: 0 !important;/);
 });
 
-test('the outer body stops scrolling so the composer keeps its anchor', () => {
-  /* The body is `position: relative`; a scroll container there becomes the
-     containing block for the composer and drags it to the top. */
-  const start = source.indexOf("'[data-dsh-editor-active] [data-conversation-scroll] {',");
-  assert.notEqual(start, -1);
-  const block = source.slice(start, start + 400);
-  assert.match(block, /overflow: hidden !important;/);
-  assert.doesNotMatch(block, /overflow-y: auto/);
-});
-
-test('the View area carries the scrolling instead', () => {
-  /* The View area is the element with the height; the outer body must not scroll. */
-  const start = source.indexOf("'[data-dsh-editor-active] [data-conversation-scroll] .kiGsTW_viewArea {',");
-  assert.notEqual(start, -1);
-  const block = source.slice(start, start + 400);
-  assert.match(block, /overflow: auto !important;/);
+test('the host structural scrollport remains the transcript scroller', () => {
+  const block = cssRule('[data-dsh-editor-active] [data-conversation-scroll]');
+  assert.match(block, /overflow-x: hidden !important;/);
   assert.match(block, /overflow-y: auto !important;/);
+  assert.doesNotMatch(block, /overflow: hidden !important;/);
+  assert.doesNotMatch(block, /position: relative !important;/);
 });
 
-test('no rule re-hides the View area\'s overflow', () => {
-  /* A `[data-slot="conversation.session"] > div { overflow: hidden !important }`
-     silently beat the View area rule (both !important, later wins) and left nothing
-     scrollable until it was removed. */
-  const start = source.indexOf("'[data-dsh-editor-active] [data-conversation-scroll] [data-slot=\"conversation.session\"] > div {',");
-  assert.notEqual(start, -1);
-  const block = source.slice(start, start + 220);
-  assert.doesNotMatch(block, /overflow/);
+test('chat scrolling is driven through the stable host data attribute', () => {
+  /* Hash-named CSS modules change between host builds. Searching for the old
+     `.kiGsTW_viewArea` silently returned null, so automatic pinning and the
+     down-arrow badge no longer worked while the transcript appeared fine. */
+  assert.match(controller, /function chatScrollArea\(/);
+  assert.match(controller, /querySelector<HTMLElement>\(':scope > \[data-conversation-scroll\]'\)/);
+  const behaviour = controller.slice(
+    controller.indexOf('function chatScrollArea('),
+    controller.indexOf('/**', controller.indexOf('function chatScrollArea(') + 1),
+  );
+  assert.doesNotMatch(behaviour, /\.kiGsTW_viewArea/);
+});
+
+test('the transcript is not capped to one viewport', () => {
+  /* The scrollport lets its children grow. Forcing the session slot and View area
+     to height:100% clips long messages instead of producing a scroll range. */
+  const sessionBlock = cssRule(
+    '[data-dsh-editor-active] [data-conversation-scroll] [data-slot="conversation.session"]',
+  );
+  assert.match(sessionBlock, /flex: none !important;/);
+  assert.doesNotMatch(sessionBlock, /height: 100% !important;/);
+});
+
+test('the transcript stays in normal flow inside the scrollport', () => {
+  /* The session slot and View area must contribute their expanded height to the
+     scroll range. Capping either at the viewport clips messages behind the input. */
+  for (const selector of [
+    "'[data-dsh-editor-active] [data-conversation-scroll] [data-slot=\"conversation.session\"] > div {',",
+    "'[data-dsh-editor-active] [data-conversation-scroll] [data-slot=\"conversation.session\"] > div > div {',",
+  ]) {
+    const block = cssRule(selector.slice(1, -3).trimEnd());
+    assert.match(block, /flex: none !important;/);
+    assert.match(block, /min-height: auto !important;/);
+    assert.doesNotMatch(block, /height: 100% !important;/);
+    assert.doesNotMatch(block, /overflow/);
+  }
+});
+
+test('neither host hash class is used as a layout or scroll hook', () => {
+  assert.doesNotMatch(controller, /querySelector(?:<[^>]+>)?\(['"`]\.kiGsTW_viewArea/);
+  assert.doesNotMatch(source, /'\[data-dsh-editor-active\][^']*\.kiGsTW_viewArea/);
+  assert.doesNotMatch(source, /'\[data-dsh-editor-active\][^']*\.tnXGgG_column/);
 });

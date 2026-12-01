@@ -142,10 +142,11 @@ test('a collapsed directory still shows the strongest descendant state', () => {
 });
 
 test('terminal clipboard shortcuts use the localized multi-line prompt', () => {
-  const client = clientSource();
+  const client = clientSource() + '\n' + read('src/client/components/terminal/TerminalScreen.tsx');
   assert.match(client, /t\('editor\.terminalPasteConfirm', \{ count: lines \}\)/);
-  assert.match(client, /event\.key\.toLowerCase\(\) === 'c' \|\| event\.key\.toLowerCase\(\) === 'v'/);
-  assert.match(client, /async function pasteIntoTerminal\([\s\S]{0,260}?onPasted\?:[\s\S]{0,80}?\): Promise<void>/u);
+  assert.match(client, /if \(action === 'copy'\) \{/);
+  assert.match(client, /if \(action === 'paste'\) \{/);
+  assert.match(client, /async function pasteIntoTerminal\([\s\S]{0,260}?onPasted\?:[\s\S]{0,260}?\): Promise<void>/u);
   /* A one-shot key handler reads the live translator through a ref. */
   assert.match(client, /const tRef = React\.useRef\(t\);/);
 });

@@ -28,8 +28,9 @@ test('the row renders indent, chevron, icon, then name', () => {
   assert.ok(iconAt < nameAt, 'the icon precedes the name');
 });
 
-test('the chat column reserves room for the composer', () => {
-  /* A sticky composer overlays the last lines: "深度搜索中，用时 3 秒" ended up behind
-     the input box. The scroller needs bottom padding equal to the composer height. */
-  assert.match(source, /padding-bottom: \d+px !important;/);
+test('the chat transcript participates in layout instead of being padded past its column', () => {
+  /* The old fixed 132px bottom padding was tied to one host build's composer height
+     and one hash-named message column. The current layout keeps the composer as a
+     sticky sibling in the scrollport, so no guessed height is needed. */
+  assert.doesNotMatch(source, /\[data-dsh-editor-active\] \[data-conversation-scroll\] \.tnXGgG_column/);
 });

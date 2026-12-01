@@ -1531,53 +1531,15 @@ function TerminalPanel({
         return;
       }
       const directShortcut = directTerminalShortcut(event, selection !== '');
-      /* IDEA's macOS terminal owns ⌘T, ⌘C over a selection, and ⌘V. Keep
-         these away from the hidden xterm textarea so they do not become
-         shell control characters. Inputs elsewhere in the dock retain
-         their native clipboard behavior. */
-      if (directShortcut !== null && document.activeElement?.closest('[data-dsh-terminal-pane]') !== null) {
-        if (directShortcut === 'newTab') {
-          event.preventDefault();
-          event.stopPropagation();
-          if (onRequestNew === undefined) void createTerminal();
-          else onRequestNew();
-          return;
-        }
-        if (focusedEmulator !== null && focusedEmulator !== undefined) {
-          event.preventDefault();
-          event.stopPropagation();
-          if (directShortcut === 'copy') {
-            void Promise.resolve(navigator.clipboard?.writeText(selection))
-              .then(() => setClipboardNotice(tRef.current('editor.copiedToClipboard')))
-              .catch(() => setClipboardNotice(tRef.current('editor.clipboardWriteFailed')));
-            return;
-          }
-          if (directShortcut === 'copyBlock') {
-            const range = terminalLastBlockSelection(focusedEmulator.buffer?.active);
-            if (range === null) return;
-            focusedEmulator.selectLines?.(range.start, range.end);
-            focusedEmulator.focus?.();
-            const blockText = typeof focusedEmulator.getSelection === 'function' ? focusedEmulator.getSelection() : '';
-            if (blockText !== '') {
-              void Promise.resolve(navigator.clipboard?.writeText(blockText))
-                .then(() => setClipboardNotice(tRef.current('editor.copiedToClipboard')))
-                .catch(() => setClipboardNotice(tRef.current('editor.clipboardWriteFailed')));
-            }
-            return;
-          }
-          if (directShortcut === 'paste') {
-            const pane =
-              focusedPaneRef.current === 'right'
-                ? terminalsRef.current.find((terminal) => terminal.id === splitIdRef.current)
-                : terminalsRef.current.find((terminal) => terminal.id === activeRef.current);
-            if (pane !== undefined) {
-              void pasteIntoTerminal(focusedEmulator, pane, tRef.current, setClipboardNotice, (text) => {
-                setPasteHistory((current) => pushPasteHistory(current, text));
-              });
-            }
-          }
-          return;
-        }
+      /* TerminalScreen owns copy, block copy, paste, and clear at xterm's own
+         key boundary so the dock and editor terminal behave identically. Keep
+         only ⌘T here: it creates a dock tab rather than operating one pane. */
+      if (directShortcut === 'newTab' && document.activeElement?.closest('[data-dsh-terminal-pane]') !== null) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (onRequestNew === undefined) void createTerminal();
+        else onRequestNew();
+        return;
       }
       /* IDEA's Close Tab shortcut acts on the focused split pane; closing
          the last shell then closes the tool window through the normal path. */
@@ -1620,14 +1582,6 @@ function TerminalPanel({
         event.preventDefault();
         event.stopPropagation();
         void reopenClosed(recent);
-        return;
-      }
-      /* IDEA's ⌘K clears the focused terminal without killing the shell. */
-      if (meta && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        event.stopPropagation();
-        const emulator = focusedPaneRef.current === 'right' ? splitEmulatorRef.current : emulatorRef.current;
-        emulator?.clear();
         return;
       }
       /* ⌘G / ⇧⌘G walk the find bar's matches, IDEA's key for "next match".
@@ -2472,11 +2426,14 @@ function TerminalPanel({
             ) : (
               <TerminalScreen
                 terminalId={activeId}
+                t={t}
                 focusGeneration={focusedPane === 'left' ? focusGeneration : 0}
                 reclaimFocus={focusedPane === 'left'}
                 fontSize={fontSize}
                 find={find}
                 getCwd={() => cwdRef.current}
+                onClipboardNotice={(message) => setClipboardNotice(message)}
+                onPastedText={(text) => setPasteHistory((current) => pushPasteHistory(current, text))}
                 onGrid={reportGrid}
                 onError={(message) => setError({ message, limitReached: false })}
                 onExit={(code) =>
@@ -2624,11 +2581,14 @@ function TerminalPanel({
               </div>
               <TerminalScreen
                 terminalId={splitId}
+                t={t}
                 focusGeneration={focusedPane === 'right' ? focusGeneration : 0}
                 reclaimFocus={focusedPane === 'right'}
                 fontSize={fontSize}
                 find={find}
                 getCwd={() => splitTerminal.cwd}
+                onClipboardNotice={(message) => setClipboardNotice(message)}
+                onPastedText={(text) => setPasteHistory((current) => pushPasteHistory(current, text))}
                 onGrid={reportGrid}
                 onError={(message) => setError({ message, limitReached: false })}
                 onExit={(code) =>

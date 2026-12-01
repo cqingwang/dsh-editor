@@ -119,6 +119,7 @@ function EditorTerminalTab({
       <div style={styles.editorTerminalScreen}>
         <TerminalScreen
           terminalId={terminal.id}
+          t={t}
           terminals={[terminal]}
           fontSize={fontSize}
           find={null}
