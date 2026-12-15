@@ -1,6 +1,6 @@
 {
   "name": "dsh-editor",
-  "version": "10.1.0",
+  "version": "10.2.0",
   "description": "Editor view for DeepSeek Harness conversations: a 3/4 editor beside the original 1/4 chat.",
   "type": "module",
   "main": "lib/index.js",
@@ -41,17 +41,23 @@
         "@deepseek-ai/dsh-client-ui-primitives",
         "@deepseek-ai/dsh-api-terminal-controller"
       ],
+      "external": [
+        "@deepseek-ai/dsh-client-ui-primitives"
+      ],
       "platform": "web"
     },
     "manifestVersion": 1
   },
+  "engines": {
+    "dsh": "^0.3.0-rc.2"
+  },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.5",
-    "@deepseek-ai/dsh-client-locale": "^0.2.2-rc.1",
-    "@deepseek-ai/dsh-client-ui-chat": "^0.2.2-rc.1",
-    "@deepseek-ai/dsh-client-ui-conversation": "^0.2.2-rc.1",
-    "@deepseek-ai/dsh-client-ui-primitives": "^0.2.2-rc.1",
-    "react": "^18.2.0"
+    "@deepseek-ai/cordis": "^4.2.0",
+    "@deepseek-ai/dsh-client-locale": "^0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-chat": "^0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-conversation": "^0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-primitives": "^0.3.0-rc.2",
+    "react": "^19.3.1"
   },
   "license": "MIT",
   "scripts": {
@@ -77,8 +83,8 @@
     "@babel/plugin-transform-react-jsx": "7.27.1",
     "@babel/plugin-transform-typescript": "7.28.0",
     "@types/node": "^26.6.6",
-    "@types/react": "^18.3.31",
-    "@types/react-dom": "^18.3.7",
+    "@types/react": "~19.3",
+    "@types/react-dom": "~19.3",
     "@typescript-eslint/eslint-plugin": "^8.73.0",
     "@typescript-eslint/parser": "^8.73.0",
     "babel-plugin-transform-react-createelement-to-jsx": "1.1.0",

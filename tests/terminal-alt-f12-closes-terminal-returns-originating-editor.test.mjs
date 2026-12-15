@@ -188,5 +188,9 @@ test('the tree prefers the host file artwork and keeps the badge fallback', () =
   assert.match(fileBadgeSource, /export function fileBadge\(/);
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   assert.ok(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-primitives'));
-  assert.match(manifest.peerDependencies['@deepseek-ai/dsh-client-ui-primitives'], /0\.2\.2-rc\.1/);
+  /* The primitives row is an `immediately` dynamic package: the bundle must
+     declare it as a module-graph external so its row loads before this one. */
+  assert.ok(manifest.dsh.client.external.includes('@deepseek-ai/dsh-client-ui-primitives'));
+  assert.match(manifest.peerDependencies['@deepseek-ai/dsh-client-ui-primitives'], /0\.3\.0-rc\.2/);
+  assert.match(manifest.engines.dsh, /0\.3\.0-rc\.2/);
 });
