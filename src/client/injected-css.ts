@@ -144,9 +144,13 @@ export function installStyles(): void {
     '[data-conversation-tabs] { position: relative; }',
     /* The chat column takes the configured right-hand width; the editor host
            fills the remaining majority.
-           The slot wrapper is display:contents, so the width belongs to its two
-           layout children: the View area and the composer seat. */
-    '[data-dsh-editor-active] [data-slot="conversation.session"] > div {',
+           The slot wrapper is display:contents, so the width belongs to the
+           rendered `conversation.view` item. DSH 0.3.0-rc.2 adds display:contents
+           anchors (including the blank-session hero frame) between that item and
+           the `conversation.session` slot; the direct-child rule below still
+           covers older layouts, and the descendant rule covers the new ones. */
+    '[data-dsh-editor-active] [data-slot="conversation.session"] > div,',
+    '[data-dsh-editor-active] [data-slot="conversation.session"] [data-slot="conversation.view"] > div {',
     '  width: var(--dsh-editor-chat-width, 35%) !important;',
     /* NOT `calc(100% - <the same %>)`: a percentage margin resolves against the
            containing block, so the column's own `width: 25%` and its `margin-left`

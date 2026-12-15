@@ -35,6 +35,19 @@ test('the seat keeps the chat column geometry without a percentage-width child',
   assert.match(block, /margin-right: 0 !important;/);
 });
 
+test('a blank-session hero column nested under conversation.view keeps the chat width', () => {
+  /* DSH 0.3.0-rc.2 inserts display:contents anchors between the session slot
+     and the view item; a direct-child-only rule no longer claims the column. */
+  assert.match(
+    source,
+    /'\[data-dsh-editor-active\] \[data-slot="conversation.session"\] > div,',/,
+  );
+  assert.match(
+    source,
+    /'\[data-dsh-editor-active\] \[data-slot="conversation.session"\] \[data-slot="conversation.view"\] > div \{',/,
+  );
+});
+
 test('the host structural scrollport remains the transcript scroller', () => {
   const block = cssRule('[data-dsh-editor-active] [data-conversation-scroll]');
   assert.match(block, /overflow-x: hidden !important;/);
