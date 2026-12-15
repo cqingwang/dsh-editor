@@ -82,6 +82,7 @@
 | 1519 | — | 10. Editor 与持久化 | currentTerminalScope()、workspaceId |
 | 1534 | — | 11. 异步与并发 | Promise.all |
 | 1544 | — | 12. Build、Test 与 Package | roundNN、pathScanComplete、directoryScanComplete、contentScanVerified |
+| 1568 | 2026-12-15 | DSH 0.3.0-rc.2 兼容声明 | engines.dsh、^0.3.0-rc.2、dsh.client.external、ui-primitives、React 19.3、install_bundle |
 | 1569 | — | 13. 运行态验证 | 3081、DSH_HOME、node_modules/dsh-editor、link: |
 | 1580 | — | 14. 已知环境问题 | manifest.webmanifest 401、dsh-rea duplicate factory |
 | 1590 | — | 15. 修改检查表 | — |
@@ -1565,6 +1566,18 @@ node --check lib/client.js
 - 搜索索引测试在 full suite 调度压力下不能依赖单次状态读取：grep 候选快路径重试
   时必须重建索引以清掉 fallback query cache；sidecar header repair 测试应等待
   `pathScanComplete`、`directoryScanComplete`、`contentScanVerified` 三态成立。
+- 兼容声明：`engines.dsh` 存在时单独决定兼容性，`peerDependencies` 里的
+  `@deepseek-ai/dsh-*` 范围被忽略；没有 `engines.dsh` 时每个 dsh peer 都必须匹配。
+  当前运行版本为 `0.3.0-rc.2`，声明写成 `^0.3.0-rc.2`（带 prerelease 后缀，
+  `^0.3.0` 会拒绝 rc）。升级 DSH 后先改 `engines.dsh`，再同步 peer 范围。
+- `@deepseek-ai/dsh-client-ui-primitives` 自 0.2.3-alpha.2 起是 `immediately`
+  动态插件包：`dsh.client.inject` 只决定加载顺序，模块表解析靠
+  `dsh.client.external` 声明该包，否则 `require()` 会 miss module table。
+- 客户端运行在 React 19.3：`@types/react(-dom)` 用 `~19.3`，不要引入自带 React
+  副本；`ReactDOM.render`、`findDOMNode`、字符串 ref、函数组件 `defaultProps`
+  均已移除。
+- 升级后必须重新构建 `lib/client.js` 并重新安装 bundle（`plugin_manager`
+  `install_bundle` 指向新提交），只改 `package.json` 不会让已安装副本生效。
 
 ## 13. 运行态验证
 
