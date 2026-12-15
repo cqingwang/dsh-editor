@@ -193,6 +193,14 @@ export function installStyles(): void {
     '  overflow-y: auto !important;',
     '  z-index: 1 !important;',
     '}',
+    /* The Session Panel docks ask the host scrollport for a right-hand gutter
+           (padding-inline-end), and that gutter is computed from the host's own
+           content-width model. While the Editor owns the split, every column
+           uses the editor chat percentage against this scrollport: keep that
+           percentage basis stable and let the Editor own the split geometry. */
+    '[data-dsh-editor-active] [data-conversation-scroll] {',
+    '  padding-inline-end: 0 !important;',
+    '}',
     /* Keep the chat column's own content-height chain. In the active phase the host
            deliberately lets the transcript grow (`flex: 1 0 auto`) inside its
            scrollport. Forcing `height: 100%` on the column and its child would cap the

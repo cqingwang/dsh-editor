@@ -56,6 +56,18 @@ test('the host structural scrollport remains the transcript scroller', () => {
   assert.doesNotMatch(block, /position: relative !important;/);
 });
 
+test('the active scrollport drops the host end gutter so the chat width has one basis', () => {
+  /* Session Panel docking publishes padding-inline-end on scrollBody from its own
+     content model; that padding shrinks the containing block of the percentage
+     view column when the left sidebar collapses. */
+  const start = source.indexOf("'[data-dsh-editor-active] [data-conversation-scroll] {'");
+  const end = source.indexOf("'[data-dsh-editor-active] [data-conversation-scroll] [data-slot=\"conversation.session\"] {'", start);
+  assert.ok(start >= 0 && end > start);
+  const region = source.slice(start, end);
+  assert.match(region, /'  padding-inline-end: 0 !important;'/);
+  assert.doesNotMatch(region, /padding-inline-end: var\(--dsh-chat-end-inset/);
+});
+
 test('chat scrolling is driven through the stable host data attribute', () => {
   /* Hash-named CSS modules change between host builds. Searching for the old
      `.kiGsTW_viewArea` silently returned null, so automatic pinning and the
