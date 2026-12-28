@@ -835,16 +835,18 @@ export function shouldShowTreeLoading(state: TreeLoadingState | null | undefined
  * Whether a menu's label set is the workspace "..." menu.
  *
  * Both the workspace menu and the session menu render as `[role=menu]`, so the
- * only reliable discriminator is what it offers: the workspace one renames,
- * reveals and deletes a WORKSPACE. Rename alone is not enough (the session menu
- * has it too), so the delete label is required as well.
+ * only reliable discriminator is what it offers: the workspace one edits,
+ * reveals and deletes a WORKSPACE. The edit label alone is not enough (the
+ * session menu has Rename too), so the delete label is required as well.
+ * DSH 0.4 renamed the workspace action from "Rename" to "Edit workspace…";
+ * keep accepting the 0.3 labels so mixed or cached hosts stay recognizable.
  * @param {string[]|null} labels - the menu's item labels, trimmed.
  * @returns {boolean} true for the workspace menu.
  */
 export function isWorkspaceMenu(labels: string[] | null | undefined): boolean {
   if (!Array.isArray(labels) || labels.length === 0) return false;
   const has = (pattern: RegExp): boolean => labels.some((label) => pattern.test(label));
-  return has(/^重命名$|^Rename$/u) && has(/^删除工作区$|^Delete workspace$/u);
+  return has(/^重命名$|^Rename$|^编辑工作区…?$|^Edit workspace…?$/u) && has(/^删除工作区$|^Delete workspace$/u);
 }
 
 /**

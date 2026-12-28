@@ -1,6 +1,6 @@
 {
   "name": "dsh-editor",
-  "version": "10.2.0",
+  "version": "10.3.0",
   "description": "Editor view for DeepSeek Harness conversations: a 3/4 editor beside the original 1/4 chat.",
   "type": "module",
   "main": "lib/index.js",
@@ -49,14 +49,14 @@
     "manifestVersion": 1
   },
   "engines": {
-    "dsh": "^0.3.0-rc.2"
+    "dsh": "^0.4.0-rc.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.2.0",
-    "@deepseek-ai/dsh-client-locale": "^0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-chat": "^0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-conversation": "^0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-primitives": "^0.3.0-rc.2",
+    "@deepseek-ai/cordis": "^4.3.0",
+    "@deepseek-ai/dsh-client-locale": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-chat": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-conversation": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-primitives": "^0.4.0-rc.1",
     "react": "^19.3.1"
   },
   "license": "MIT",

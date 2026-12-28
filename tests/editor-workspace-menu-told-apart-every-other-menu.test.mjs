@@ -29,14 +29,17 @@ const isWorkspaceMenu = load('isWorkspaceMenu');
 test('the workspace "..." menu is told apart from every other menu', () => {
   /* The label set is what identifies it: the Session menu shares the same
      `[role=menu]` container, and injecting "Editor" there would be wrong. */
+  assert.equal(isWorkspaceMenu(['编辑工作区…', '在访达中显示', '删除工作区']), true);
+  assert.equal(isWorkspaceMenu(['Edit workspace…', 'Reveal in Finder', 'Delete workspace']), true);
   assert.equal(isWorkspaceMenu(['重命名', '在 Finder 中显示', '删除工作区']), true);
   assert.equal(isWorkspaceMenu(['重命名', '在访达中显示', '删除工作区']), true);
+  assert.equal(isWorkspaceMenu(['编辑工作区…', '删除会话']), false);
   assert.equal(isWorkspaceMenu(['重命名', '删除会话']), false);
   assert.equal(isWorkspaceMenu([]), false);
   assert.equal(isWorkspaceMenu(null), false);
 });
 
-test('the injected item sits before Rename, IDEA\'s ordering for "open editor"', () => {
+test('the injected item sits before the host\'s edit action, IDEA\'s ordering for "open editor"', () => {
   const start = source.indexOf('function ensureWorkspaceEditorItem(');
   assert.notEqual(start, -1, 'ensureWorkspaceEditorItem is missing');
   const block = source.slice(start, start + 5200);

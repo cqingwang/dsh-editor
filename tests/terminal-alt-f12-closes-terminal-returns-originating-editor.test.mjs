@@ -191,6 +191,6 @@ test('the tree prefers the host file artwork and keeps the badge fallback', () =
   /* The primitives row is an `immediately` dynamic package: the bundle must
      declare it as a module-graph external so its row loads before this one. */
   assert.ok(manifest.dsh.client.external.includes('@deepseek-ai/dsh-client-ui-primitives'));
-  assert.match(manifest.peerDependencies['@deepseek-ai/dsh-client-ui-primitives'], /0\.3\.0-rc\.2/);
-  assert.match(manifest.engines.dsh, /0\.3\.0-rc\.2/);
+  assert.match(manifest.peerDependencies['@deepseek-ai/dsh-client-ui-primitives'], /0\.4\.0-rc\.1/);
+  assert.match(manifest.engines.dsh, /0\.4\.0-rc\.1/);
 });
