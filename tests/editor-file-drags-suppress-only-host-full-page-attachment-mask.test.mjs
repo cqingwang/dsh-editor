@@ -16,6 +16,12 @@ const workspaceShellSource = await readFile(
 test('Editor file drags suppress only the host full-page attachment mask', () => {
   assert.match(
     source,
+    /body\.dsh-editor-file-drag \[role="status"\]\[class\*="_mask"\] \{ display: none !important; \}/u,
+  );
+  /* DSH 0.4 wraps document-portal children in a display:contents div, so the
+     attachment mask is no longer a direct child of body. */
+  assert.doesNotMatch(
+    source,
     /body\.dsh-editor-file-drag > \[role="status"\]\[class\*="_mask"\] \{ display: none !important; \}/u,
   );
   assert.match(source, /document\.body\.classList\.add\('dsh-editor-file-drag'\)/u);

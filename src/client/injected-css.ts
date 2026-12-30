@@ -131,8 +131,11 @@ export function installStyles(): void {
     ...ideaLightSemanticDecorationRules(),
     /* DSH's chat attachment drag overlay blurs the whole page. While a file
            is over the Editor workspace, the Project tree owns that drop, so the
-           unrelated attachment mask must not obscure the destination. */
-    'body.dsh-editor-file-drag > [role="status"][class*="_mask"] { display: none !important; }',
+           unrelated attachment mask must not obscure the destination. The host
+           renders the mask through its document portal, which DSH 0.4.0-rc.2
+           wraps in a display:contents div, so the mask is no longer a direct
+           child of body; match it at any depth under the body drag class. */
+    'body.dsh-editor-file-drag [role="status"][class*="_mask"] { display: none !important; }',
     /* The Editor toggle is absolutely positioned in the tab ROW (see
            `ensureChatToggle`), so the row must reserve its 28px + margin here — a
            free-floating button would sit on top of the last tab when the strip wraps.
