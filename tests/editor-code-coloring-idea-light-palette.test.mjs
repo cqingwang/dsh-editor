@@ -6,13 +6,16 @@ import { loadTypeScriptModule } from './ts-source.mjs';
 
 const root = new URL('../', import.meta.url);
 const modelSource = await readFile(new URL('src/client/components/editor/editor-theme-model.ts', root), 'utf8');
+const styleModelSource = await readFile(new URL('src/client/components/editor/editor-style-model.ts', root), 'utf8');
 const injectedCss = await readFile(new URL('src/client/injected-css.ts', root), 'utf8');
+const editorCoreSource = await readFile(new URL('src/client/editor-core.ts', root), 'utf8');
 const helpers = loadTypeScriptModule(modelSource, [
   'IDEA_LIGHT_THEME_ID',
   'IDEA_LIGHT_TOKEN_COLORS',
   'ideaLightSemanticDecorationRules',
   'ideaLightTokenRules',
 ]);
+const styleHelpers = loadTypeScriptModule(styleModelSource, ['IDEA_LIGHT_EDITOR_CHROME']);
 
 test('IDEA Light palette keeps the observed semantic colors', () => {
   assert.equal(helpers.IDEA_LIGHT_THEME_ID, 'dsh-editor-idea-light');
@@ -33,23 +36,25 @@ test('IDEA Light palette keeps the observed semantic colors', () => {
       interface: helpers.IDEA_LIGHT_TOKEN_COLORS.interface,
       enum: helpers.IDEA_LIGHT_TOKEN_COLORS.enum,
       typeAlias: helpers.IDEA_LIGHT_TOKEN_COLORS.typeAlias,
+      typeReference: helpers.IDEA_LIGHT_TOKEN_COLORS.typeReference,
     },
     {
-      keyword: '000080',
-      string: '008000',
-      number: '0000ff',
-      comment: '808080',
-      localVariable: '458383',
-      globalVariable: '660e7a',
+      keyword: '0033b3',
+      string: '067d17',
+      number: '1750eb',
+      comment: '8c8c8c',
+      localVariable: '2a8c7c',
+      globalVariable: '830091',
       method: '914c07',
-      property: '660e7a',
-      typeParameter: '20999d',
-      annotation: '808000',
+      property: '871094',
+      typeParameter: '007e8a',
+      annotation: '9e880d',
       jsxComponent: 'b21dbf',
-      class: '660e7a',
-      interface: '660e7a',
-      enum: '660e7a',
-      typeAlias: '660e7a',
+      class: '000000',
+      interface: '000000',
+      enum: '000000',
+      typeAlias: '000000',
+      typeReference: '660e7a',
     },
   );
 });
@@ -59,32 +64,38 @@ test('the grammar rules carry the IDEA font styles with the palette', () => {
   const byToken = new Map(rules.map((rule) => [rule.token, rule]));
   assert.deepEqual(byToken.get('keyword'), {
     token: 'keyword',
-    foreground: '000080',
+    foreground: '0033b3',
   });
   assert.deepEqual(byToken.get('comment'), {
     token: 'comment',
-    foreground: '808080',
+    foreground: '8c8c8c',
     fontStyle: 'italic',
   });
   assert.deepEqual(byToken.get('ideaGlobalVariable'), {
     token: 'ideaGlobalVariable',
-    foreground: '660e7a',
+    foreground: '830091',
     fontStyle: 'italic',
   });
   assert.equal(byToken.get('ideaMethod').foreground, '914c07');
   assert.equal(byToken.get('ideaParameter').foreground, '000000');
   assert.equal(byToken.get('ideaClass').fontStyle, undefined);
-  assert.equal(byToken.get('ideaClass').foreground, '660e7a');
-  assert.equal(byToken.get('ideaInterface').foreground, '660e7a');
-  assert.equal(byToken.get('ideaTypeAlias').foreground, '660e7a');
+  assert.equal(byToken.get('ideaClass').foreground, '000000');
+  assert.equal(byToken.get('ideaInterface').foreground, '000000');
+  assert.equal(byToken.get('ideaTypeAlias').foreground, '000000');
+  assert.equal(byToken.get('ideaTypeReference').foreground, '660e7a');
   assert.equal(byToken.get('ideaJsxComponent').foreground, 'b21dbf');
   assert.deepEqual(byToken.get('ideaAnnotation'), {
     token: 'ideaAnnotation',
-    foreground: '808000',
+    foreground: '9e880d',
   });
   assert.deepEqual(byToken.get('ideaFunction'), {
     token: 'ideaFunction',
     foreground: '000000',
+    fontStyle: 'italic',
+  });
+  assert.deepEqual(byToken.get('ideaConstant'), {
+    token: 'ideaConstant',
+    foreground: '871094',
     fontStyle: 'italic',
   });
 });
@@ -92,6 +103,14 @@ test('the grammar rules carry the IDEA font styles with the palette', () => {
 test('IDEA Light code token rules never use bold fontStyle', () => {
   const boldTokens = helpers.ideaLightTokenRules().filter((rule) => /bold/u.test(rule.fontStyle ?? ''));
   assert.deepEqual(boldTokens, []);
+});
+
+test('every Monaco token color uses the six-digit color format it accepts', () => {
+  const invalid = helpers
+    .ideaLightTokenRules()
+    .filter((rule) => !/^#?[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/u.test(rule.foreground ?? ''));
+  assert.deepEqual(invalid, []);
+  assert.equal(helpers.IDEA_LIGHT_TOKEN_COLORS.escape, '0037a6');
 });
 
 test('shared code surfaces force the shared 500 weight even for unlisted Monaco tokens', () => {
@@ -139,8 +158,10 @@ test('lightweight preview colorizer explicitly uses the shared editor theme', as
 
 test('semantic decoration classes are installed by the shared stylesheet', () => {
   const rules = helpers.ideaLightSemanticDecorationRules().join('\n');
-  assert.match(rules, /\.dsh-idea-token-variable \{[\s\S]*?color: #458383 !important;/u);
+  assert.match(rules, /\.dsh-idea-token-variable \{[\s\S]*?color: #2a8c7c !important;/u);
   assert.match(rules, /\.dsh-idea-token-method \{[\s\S]*?color: #914c07 !important;/u);
+  assert.match(rules, /\.dsh-idea-token-function \{[\s\S]*?color: #000000 !important; font-style: italic;/u);
+  assert.match(rules, /\.dsh-idea-token-global-variable \{[\s\S]*?color: #830091 !important; font-style: italic;/u);
   assert.match(injectedCss, /\.\.\.ideaLightSemanticDecorationRules\(\)/u);
 });
 
@@ -168,4 +189,15 @@ test('editor surfaces consume the shared IDEA Light theme instead of raw vs', as
   assert.match(repositoryVersion, /'semanticHighlighting\.enabled': true/u);
   assert.match(diff, /theme:\s*ensureDiffTheme\(monaco\)/u);
   assert.match(diff, /'semanticHighlighting\.enabled': true/u);
+});
+
+test('IDEA Light inlay hints use the screenshot gray pill and stay enabled', () => {
+  assert.equal(styleHelpers.IDEA_LIGHT_EDITOR_CHROME.inlayHintForeground, '#7a7a7a');
+  assert.equal(styleHelpers.IDEA_LIGHT_EDITOR_CHROME.inlayHintBackground, '#f6f6f6');
+  assert.match(
+    editorCoreSource,
+    /'editorInlayHint\.foreground': IDEA_LIGHT_EDITOR_CHROME\.inlayHintForeground/u,
+  );
+  assert.match(editorCoreSource, /'editorInlayHint\.typeBackground': IDEA_LIGHT_EDITOR_CHROME\.inlayHintBackground/u);
+  assert.match(editorCoreSource, /inlayHints:\s*\{\s*enabled:\s*'on',\s*padding:\s*true\s*\}/u);
 });

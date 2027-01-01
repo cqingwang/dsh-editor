@@ -9,6 +9,7 @@ import {
   EDITOR_LATIN_FONT,
   EDITOR_SURFACE_BACKGROUNDS,
   EDITOR_TERMINAL_FONT_STACK,
+  IDEA_LIGHT_EDITOR_CHROME,
 } from './components/editor/editor-style-model';
 import { ideaLightSemanticDecorationRules } from './components/editor/editor-theme-model';
 interface TreeLoadingState {
@@ -108,12 +109,31 @@ export function installStyles(): void {
     `  --dsh-editor-project-background: ${EDITOR_SURFACE_BACKGROUNDS.light.code};`,
     `  --dsh-editor-tool-window-background: ${EDITOR_SURFACE_BACKGROUNDS.light.toolWindow};`,
     `  --dsh-editor-code-background: ${EDITOR_SURFACE_BACKGROUNDS.light.code};`,
+    /* IDEA Light tree hover/selection fills, sampled from the IntelliJ Light
+           theme file (Tree hoverBackground / selectionForeground family). */
+    `  --dsh-editor-tree-text: ${IDEA_LIGHT_EDITOR_CHROME.treeText};`,
+    `  --dsh-editor-tree-hover: ${IDEA_LIGHT_EDITOR_CHROME.treeHover};`,
+    `  --dsh-editor-tree-selection: ${IDEA_LIGHT_EDITOR_CHROME.treeSelection};`,
+    `  --dsh-editor-tree-selection-text: ${IDEA_LIGHT_EDITOR_CHROME.treeSelectionText};`,
+    `  --dsh-editor-tree-excluded-row: ${IDEA_LIGHT_EDITOR_CHROME.excludedRow};`,
+    `  --dsh-editor-tree-excluded-icon: ${IDEA_LIGHT_EDITOR_CHROME.excludedIcon};`,
+    `  --dsh-editor-tree-ignored-text: ${IDEA_LIGHT_EDITOR_CHROME.ignoredText};`,
+    `  --dsh-editor-tool-window-tab-underline: ${IDEA_LIGHT_EDITOR_CHROME.toolWindowTabUnderline};`,
+    `  --dsh-editor-popup-border: ${IDEA_LIGHT_EDITOR_CHROME.popupBorder};`,
     '}',
     '@media (prefers-color-scheme: dark) {',
     '  :root {',
     `    --dsh-editor-project-background: ${EDITOR_SURFACE_BACKGROUNDS.dark.code};`,
     `    --dsh-editor-tool-window-background: ${EDITOR_SURFACE_BACKGROUNDS.dark.toolWindow};`,
     `    --dsh-editor-code-background: ${EDITOR_SURFACE_BACKGROUNDS.dark.code};`,
+    '    --dsh-editor-tree-text: var(--dsw-alias-label-primary);',
+    '    --dsh-editor-tree-hover: var(--dsw-alias-interactive-bg-hover);',
+    '    --dsh-editor-tree-selection: var(--dsw-alias-state-business-primary);',
+    '    --dsh-editor-tree-selection-text: #ffffff;',
+    '    --dsh-editor-tree-excluded-row: #302d1e;',
+    '    --dsh-editor-tree-ignored-text: #c8c59a;',
+    '    --dsh-editor-tool-window-tab-underline: var(--dsw-alias-state-business-primary);',
+    '    --dsh-editor-popup-border: var(--dsw-alias-border-l3);',
     '  }',
     '}',
     ':root:lang(zh) {',
@@ -458,7 +478,14 @@ export function installStyles(): void {
     '  outline: 1px solid var(--dsw-alias-state-business-primary) !important;',
     '  outline-offset: -1px !important;',
     '}',
-    '.dsh-editor-tree-row:hover { background: var(--dsw-alias-interactive-bg-hover); }',
+    /* IDEA Light hovers tree rows with a faint blue wash (#edf5fc) rather than
+       the host's neutral grey. */
+    '.dsh-editor-tree-row:hover { background: var(--dsh-editor-tree-hover, #edf5fc); }',
+    '.dsh-editor-tree-row-idea-excluded:not(.dsh-editor-tree-row-selected):not(.dsh-editor-tree-row-extended) { background: var(--dsh-editor-tree-excluded-row, #fffde5); }',
+    '.dsh-editor-tree-row-idea-excluded .dsh-editor-tree-icon-idea-excluded svg path:first-child { fill: var(--dsh-editor-tree-excluded-icon, #ff9d65) !important; }',
+    '.dsh-editor-tree-row-idea-excluded .dsh-editor-tree-icon-idea-excluded svg path + path { stroke: var(--dsh-editor-tree-excluded-icon, #ff9d65) !important; }',
+    '.dsh-editor-tree-row-idea-excluded .dsh-editor-tree-name-idea-excluded { color: var(--dsh-editor-tree-ignored-text, #727238); }',
+    '.dsh-editor-tree-row-git-ignored .dsh-editor-tree-name-git-ignored { color: var(--dsh-editor-tree-ignored-text, #727238); }',
     '.dsh-editor-tree-icon-search-excluded { opacity: 0.55; filter: grayscale(1); }',
     '@media (prefers-color-scheme: dark) {',
     '  .dsh-editor-tree-icon-search-excluded { opacity: 0.72; }',
@@ -479,8 +506,10 @@ export function installStyles(): void {
     /* The shortcut column and danger colour must stay legible on that fill. */
     '.dsh-editor-menu-item:enabled:hover .dsh-editor-menu-shortcut { color: rgba(255, 255, 255, 0.82) !important; }',
     '.dsh-editor-menu-item:enabled:hover .dsh-editor-menu-danger { color: #fff !important; }',
-    '.dsh-editor-tree-row-selected:hover { background: var(--dsw-alias-state-business-primary); }',
-    '.dsh-editor-tree-row-extended:hover { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 32%, transparent) !important; color: var(--dsw-alias-label-primary) !important; }',
+    '.dsh-editor-tree-row-selected { background: var(--dsh-editor-tree-selection, #2675bf); color: var(--dsh-editor-tree-selection-text, #ffffff); }',
+    '.dsh-editor-tree-row-selected:hover { background: var(--dsh-editor-tree-selection, #2675bf); }',
+    '.dsh-editor-tree-row-extended { background: var(--dsh-editor-tree-selection, #2675bf); color: var(--dsh-editor-tree-selection-text, #ffffff); }',
+    '.dsh-editor-tree-row-extended:hover { background: var(--dsh-editor-tree-selection, #2675bf) !important; color: var(--dsh-editor-tree-selection-text, #ffffff) !important; }',
     '.dsh-editor-project-index-progress-indeterminate { animation: dsh-editor-project-index-progress 1.2s ease-in-out infinite; }',
     '@keyframes dsh-editor-project-index-progress {',
     '  0% { transform: translateX(-110%); }',
@@ -653,7 +682,10 @@ export function installStyles(): void {
            selector intentionally covers every Monaco instance in the Editor:
            source editors, the right split, revision previews and diff sides. */
     '[data-dsh-editor-gutter-surface="idea"] {',
-    '  --dsh-editor-gutter-fill: var(--dsw-alias-interactive-bg-hover-solid);',
+    /* IDEA Light draws the gutter on its own grey (GUTTER_BACKGROUND #f2f2f2)
+           with dim line numbers (LINE_NUMBERS_COLOR #adadad), independent of
+           the host accent variables. */
+    `  --dsh-editor-gutter-fill: ${IDEA_LIGHT_EDITOR_CHROME.gutterBackground};`,
     '  --dsh-editor-gutter-divider: var(--dsw-alias-border-l3);',
     '  --dsh-editor-content-fill: var(--dsh-editor-code-background);',
     '  --dsh-editor-gutter-gap: 2px;',
@@ -669,7 +701,8 @@ export function installStyles(): void {
     '  box-sizing: border-box !important;',
     '}',
     '.monaco-editor .margin-view-overlays .line-numbers {',
-    '  font-size: var(--dsh-editor-font-size-caption, 10px) !important;',
+    '  font-size: var(--dsh-editor-font-size-caption, 11px) !important;',
+    `  color: ${IDEA_LIGHT_EDITOR_CHROME.lineNumber} !important;`,
     '}',
     '.monaco-editor .margin-view-overlays .codicon-folding-expanded,',
     '.monaco-editor .margin-view-overlays .codicon-folding-collapsed,',
@@ -682,7 +715,7 @@ export function installStyles(): void {
        `.margin-view-overlays`; it needs the same compact type and icon metrics. */
     '.monaco-editor .sticky-line-number,',
     '.monaco-editor .sticky-line-number-inner {',
-    '  font-size: var(--dsh-editor-font-size-caption, 10px) !important;',
+    '  font-size: var(--dsh-editor-font-size-caption, 11px) !important;',
     '}',
     '.monaco-editor .sticky-line-number .codicon-folding-expanded,',
     '.monaco-editor .sticky-line-number .codicon-folding-collapsed,',
@@ -735,6 +768,10 @@ export function installStyles(): void {
     '.dsh-editor-code-preview-match {',
     '  border-radius: 2px;',
     '  background: color-mix(in srgb, var(--dsw-alias-state-warning-primary, #d4a72c) 34%, transparent);',
+    '}',
+    '@media (prefers-color-scheme: dark) {',
+    '  [data-dsh-editor-gutter-surface="idea"] { --dsh-editor-gutter-fill: var(--dsw-alias-interactive-bg-hover-solid); }',
+    '  .monaco-editor .margin-view-overlays .line-numbers { color: var(--dsw-alias-label-tertiary) !important; }',
     '}',
     /* IDEA Default.icls DIFF_CONFLICT background. Only marker lines receive it;
        ordinary code lines retain their diff insert/delete treatment. */

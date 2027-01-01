@@ -49,7 +49,7 @@ test('inline style tokens keep scalar values and representative layout defaults'
   assert.equal(Object.keys(styles).length, 383);
   assert.equal(styles.root.display, 'flex');
   assert.equal(styles.root.fontFamily, 'font-under-test');
-  assert.equal(styles.treeRow.height, 24);
+  assert.equal(styles.treeRow.height, 20);
   assert.equal(styles.menuSeparator.height, 0);
   assert.equal(styles.annotateCode.fontSize, typography.EDITOR_CODE_FONT_SIZE);
   assert.equal(styles.annotateCode.fontWeight, typography.EDITOR_BASE_FONT_WEIGHT);

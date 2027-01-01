@@ -22,7 +22,7 @@ test('Find and Search Everywhere reuse one code-preview gutter style', () => {
 test('preview gutters use the same compact line-number size as Monaco', () => {
   assert.match(
     injectedCss,
-    /\.monaco-editor \.margin-view-overlays \.line-numbers \{[\s\S]*?font-size: var\(--dsh-editor-font-size-caption, 10px\) !important;/u,
+    /\.monaco-editor \.margin-view-overlays \.line-numbers \{[\s\S]*?font-size: var\(--dsh-editor-font-size-caption, 11px\) !important;/u,
   );
   assert.match(inlineStyles, /codePreviewGutter: \{[\s\S]*?fontSize: EDITOR_FONT_SIZE_SCALE\.caption/u);
 });

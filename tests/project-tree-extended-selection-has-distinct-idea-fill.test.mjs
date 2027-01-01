@@ -15,8 +15,7 @@ function selectedSoftBackground(source) {
 }
 
 test('extended Project selections use a selection tint instead of the neutral hover surface', () => {
-  const expected =
-    'color-mix(in srgb, var(--dsw-alias-state-business-primary) 20%, transparent)';
+  const expected = 'var(--dsh-editor-tree-selection, #2675bf)';
   assert.equal(selectedSoftBackground(sharedStyles), expected);
   assert.equal(selectedSoftBackground(inlineStyles), expected);
 });
@@ -24,6 +23,6 @@ test('extended Project selections use a selection tint instead of the neutral ho
 test('hovering an extended Project selection has its own stronger selection layer', () => {
   assert.match(
     injectedCss,
-    /\.dsh-editor-tree-row-extended:hover \{ background: color-mix\(in srgb, var\(--dsw-alias-state-business-primary\) 32%, transparent\) !important; color: var\(--dsw-alias-label-primary\) !important; \}/u,
+    /\.dsh-editor-tree-row-extended:hover \{ background: var\(--dsh-editor-tree-selection, #2675bf\) !important; color: var\(--dsh-editor-tree-selection-text, #ffffff\) !important; \}/u,
   );
 });

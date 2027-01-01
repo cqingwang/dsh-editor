@@ -54,7 +54,11 @@ test('tool-window and code surfaces retain distinct low-glare palette entries', 
   assert.notEqual(darkProject, darkCode);
   assert.ok(rgbDistance(lightProject, lightCode) >= 10);
   assert.ok(rgbDistance(darkProject, darkCode) >= 5);
-  assert.notEqual(lightCode.toLowerCase(), '#ffffff');
+  /* The user's IDEA runs JetBrains Light: its content surface is plain white
+     and its chrome is the panel grey, so the editor keeps white while the
+     tool window stays one step darker. */
+  assert.equal(lightCode.toLowerCase(), '#ffffff');
+  assert.equal(lightProject.toLowerCase(), '#f2f2f2');
   assert.ok(contrastAgainstBlack(lightProject) >= 7);
   assert.ok(contrastAgainstBlack(lightCode) >= 7);
 });
@@ -99,7 +103,10 @@ test('Project uses the editor reading surface while Commit keeps the tool-window
 });
 
 test('Project shares the editor background without changing the line-number gutter', () => {
-  assert.match(injectedCssSource, /--dsh-editor-gutter-fill: var\(--dsw-alias-interactive-bg-hover-solid\)/u);
+  /* IDEA Light paints the gutter on its own grey (GUTTER_BACKGROUND #f2f2f2),
+     independent of the host accent variables. */
+  assert.match(injectedCssSource, /--dsh-editor-gutter-fill: \$\{IDEA_LIGHT_EDITOR_CHROME\.gutterBackground\}/u);
+  assert.doesNotMatch(injectedCssSource, /'  --dsh-editor-gutter-fill: \$\{/u);
   assert.match(injectedCssSource, /--dsh-editor-content-fill: var\(--dsh-editor-code-background\)/u);
   assert.equal(palette.editorToolWindowBackground('project'), 'var(--dsh-editor-code-background)');
 });

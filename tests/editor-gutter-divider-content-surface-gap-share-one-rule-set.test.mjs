@@ -6,7 +6,12 @@ const source = await readFile(new URL('../lib/client.js', import.meta.url), 'utf
 
 test('Editor gutter, divider, content surface and gap share one rule set', () => {
   assert.match(source, /'\[data-dsh-editor-gutter-surface="idea"\] \{'/);
-  assert.match(source, /--dsh-editor-gutter-fill: var\(--dsw-alias-interactive-bg-hover-solid\)/);
+  /* IDEA Light paints the gutter on its own grey (GUTTER_BACKGROUND #f2f2f2),
+     sourced from the shared chrome palette token; the bundle keeps the template
+     interpolation, so assert the token reference (a quoted literal would never
+     interpolate and was the original bug). */
+  assert.match(source, /--dsh-editor-gutter-fill: \$\{IDEA_LIGHT_EDITOR_CHROME\.gutterBackground\}/);
+  assert.doesNotMatch(source, /'  --dsh-editor-gutter-fill: \$\{/);
   assert.match(source, /--dsh-editor-gutter-divider: var\(--dsw-alias-border-l3\)/);
   assert.match(source, /--dsh-editor-content-fill: var\(--dsh-editor-code-background\)/);
   assert.match(source, /--dsh-editor-gutter-gap: 2px/);

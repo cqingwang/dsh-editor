@@ -62,6 +62,8 @@ export type ProjectRow = Record<string, unknown> & {
   root?: boolean;
   searchOpen?: boolean;
   continues?: boolean[];
+  ideaExcluded?: boolean;
+  gitIgnored?: boolean;
 };
 type ProjectCallback = (...args: unknown[]) => void;
 interface ProjectPanelGit {
@@ -645,6 +647,8 @@ function ProjectPanel({
     projectRowPresentationByPath.get(row.path)?.open ?? (row.searchOpen === true || expanded.has(row.path));
   const decorateProjectRow = (state: FileTreeViewRowState<ProjectRow>): FileTreeViewRowDecoration => {
     const { row } = state;
+    const ideaExcluded = row.ideaExcluded === true;
+    const gitIgnored = row.gitIgnored === true;
     const searchExcluded = searchDirectoryEffectiveState(row.path, searchDirectoryRules) === 'excluded';
     const searchExcludedWithIncludedDescendant =
       searchExcluded && searchDirectoryExcludedWithIncludedDescendant(row.path, searchDirectoryRules);
@@ -674,7 +678,16 @@ function ProjectPanel({
               }
           : null),
       },
-      iconClassName: searchExcluded ? 'dsh-editor-tree-icon-search-excluded' : undefined,
+      className: ideaExcluded
+        ? 'dsh-editor-tree-row-idea-excluded'
+        : gitIgnored
+          ? 'dsh-editor-tree-row-git-ignored'
+          : undefined,
+      iconClassName: searchExcluded
+        ? 'dsh-editor-tree-icon-search-excluded'
+        : ideaExcluded
+          ? 'dsh-editor-tree-icon-idea-excluded'
+          : undefined,
       title:
         row.path === ''
           ? root
@@ -763,16 +776,30 @@ function ProjectPanel({
     if (projectRowPresentation === undefined) return null;
     const { directoryTintState, statusColor } = projectRowPresentation;
     const searchExcluded = searchDirectoryEffectiveState(row.path, searchDirectoryRules) === 'excluded';
+    const ideaExcluded = row.ideaExcluded === true;
+    const gitIgnored = row.gitIgnored === true;
     return (
       <span
+        className={
+          ideaExcluded
+            ? 'dsh-editor-tree-name-idea-excluded'
+            : gitIgnored
+              ? 'dsh-editor-tree-name-git-ignored'
+              : undefined
+        }
         style={{
           ...styles.treeName,
           ...(row.root ? styles.treeRootName : null),
           ...(row.root ? styles.treeRootLabel : null),
-          ...(selected ? { color: '#fff' } : null),
+          ...(selected ? { color: 'var(--dsh-editor-tree-selection-text, #ffffff)' } : null),
           ...(!selected && statusColor !== null ? { color: statusColor } : null),
           ...(!selected && directoryTintState !== null ? { color: directoryTintState.color } : null),
-          ...(!selected && searchExcluded ? { color: 'var(--dsw-alias-label-tertiary)', opacity: 0.68 } : null),
+          ...(!selected && (ideaExcluded || gitIgnored)
+            ? { color: 'var(--dsh-editor-tree-ignored-text, #727238)' }
+            : null),
+          ...(!selected && !ideaExcluded && !gitIgnored && searchExcluded
+            ? { color: 'var(--dsw-alias-label-tertiary)', opacity: 0.68 }
+            : null),
           ...(deletedPaths?.has?.(row.path)
             ? {
                 textDecoration: 'line-through',

@@ -10,6 +10,7 @@ import {
   EDITOR_GUTTER_LAYOUT,
   EDITOR_SURFACE_BACKGROUNDS,
   EDITOR_UI_FONT,
+  IDEA_LIGHT_EDITOR_CHROME,
 } from './components/editor/editor-style-model';
 import {
   IDEA_LIGHT_SEMANTIC_TOKEN_LEGEND,
@@ -668,12 +669,35 @@ export function semanticTokenLineWindow(
 }
 
 /**
- * Register IDEA Light semantic highlighting for JS/TS models.
+ * Language ids the IDEA Light semantic pass must never register on.
  *
- * Monaco's stock TypeScript integration exposes diagnostics and navigation but
- * does not install semantic tokens. The worker still publishes encoded
- * classifications, so this provider maps those classes onto the shared light
- * palette and supplements the categories TypeScript omits.
+ * Markup, data and style grammars have no declarations, methods or parameters
+ * for the heuristic collector to recognize; tokenizing them would only add
+ * work without changing their coloring. Everything else — including languages
+ * Monaco registers lazily — receives the shared TS/JS treatment so the whole
+ * editor reads with one IDEA Light palette.
+ */
+const IDEA_SEMANTIC_LANGUAGE_EXCLUDES = new Set([
+  'plaintext',
+  'markdown',
+  'mdx',
+  'html',
+  'xml',
+  'css',
+  'scss',
+  'less',
+  'json',
+]);
+
+/**
+ * Register IDEA Light semantic highlighting for every code language.
+ *
+ * Monaco's stock integrations expose diagnostics and navigation but do not
+ * install semantic tokens. This provider runs the shared TS/JS heuristic
+ * collector over each registered language so Java, C/C++, Rust, Go and the
+ * rest of the editor use the same IDEA Light token palette as TypeScript.
+ * The language set is enumerated from Monaco at registration time, so any
+ * language available in the running build is covered automatically.
  */
 export function ensureIdeaLightSemanticTokens(monaco: MonacoApi): boolean {
   const languages = monaco.languages;
@@ -683,13 +707,20 @@ export function ensureIdeaLightSemanticTokens(monaco: MonacoApi): boolean {
   ) {
     return registeredIdeaLightSemanticLanguages.has(monaco);
   }
+  const languageIds =
+    typeof languages.getLanguages === 'function'
+      ? languages
+          .getLanguages()
+          .map((entry) => entry.id)
+          .filter((id) => typeof id === 'string' && id !== '' && !IDEA_SEMANTIC_LANGUAGE_EXCLUDES.has(id))
+      : [...IDEA_SEMANTIC_LANGUAGE_IDS];
   if (typeof languages.registerDocumentRangeSemanticTokensProvider === 'function') {
     const provider: Monaco.languages.DocumentRangeSemanticTokensProvider = {
       getLegend: () => IDEA_LIGHT_SEMANTIC_TOKEN_LEGEND,
       provideDocumentRangeSemanticTokens: (model, range, token) =>
         token.isCancellationRequested ? null : provideIdeaLightSemanticTokensForRange(monaco, model, range),
     };
-    for (const language of IDEA_SEMANTIC_LANGUAGE_IDS) {
+    for (const language of languageIds) {
       languages.registerDocumentRangeSemanticTokensProvider({ language }, provider);
     }
   } else {
@@ -699,7 +730,7 @@ export function ensureIdeaLightSemanticTokens(monaco: MonacoApi): boolean {
         token.isCancellationRequested ? null : provideIdeaLightSemanticTokens(monaco, model),
       releaseDocumentSemanticTokens: () => {},
     };
-    for (const language of IDEA_SEMANTIC_LANGUAGE_IDS) {
+    for (const language of languageIds) {
       languages.registerDocumentSemanticTokensProvider({ language }, provider);
     }
   }
@@ -804,9 +835,10 @@ export function requestEditorSemanticTokensWhenReady(
   model: MonacoTextModel | null | undefined,
 ): void {
   if (editor === null || editor === undefined || model === null || model === undefined) return;
-  const hasSharedSemanticProvider = IDEA_SEMANTIC_LANGUAGE_IDS.includes(
-    model.getLanguageId() as (typeof IDEA_SEMANTIC_LANGUAGE_IDS)[number],
-  );
+  /* The semantic provider is registered for every language except the markup
+     and data ids in the shared exclude set, so the ready-refresh path must use
+     the same rule instead of the legacy fixed language list. */
+  const hasSharedSemanticProvider = !IDEA_SEMANTIC_LANGUAGE_EXCLUDES.has(model.getLanguageId());
   if (!hasSharedSemanticProvider) {
     requestEditorLexicalTokens(editor);
     return;
@@ -864,8 +896,28 @@ export function ensureEditorTheme(monaco: MonacoApi): string {
       inherit: true,
       rules: ideaLightTokenRules(),
       colors: {
-        'editor.foreground': '#000000',
+        'editor.foreground': '#080808',
         'editor.background': EDITOR_SURFACE_BACKGROUNDS.light.code,
+        /* IDEA Light editor chrome: the grey gutter and dim line numbers come
+           from GUTTER_BACKGROUND / LINE_NUMBERS_COLOR; the warm current-line
+           tint and soft blue selection from CARET_ROW_COLOR / SELECTION_BACKGROUND. */
+        'editorGutter.background': IDEA_LIGHT_EDITOR_CHROME.gutterBackground,
+        'editorLineNumber.foreground': IDEA_LIGHT_EDITOR_CHROME.lineNumber,
+        'editorLineNumber.activeForeground': '#595959',
+        'editorCursor.foreground': '#000000',
+        'editor.lineHighlightBackground': '#fcfaed',
+        'editor.selectionBackground': '#a6d2ff',
+        'editor.inactiveSelectionBackground': '#d9ebff',
+        'editorWidget.background': '#ffffff',
+        'editorWidget.border': '#c4c4c4',
+        'editorHoverWidget.background': '#ffffff',
+        'editorHoverWidget.border': '#c4c4c4',
+        'editorInlayHint.foreground': IDEA_LIGHT_EDITOR_CHROME.inlayHintForeground,
+        'editorInlayHint.background': IDEA_LIGHT_EDITOR_CHROME.inlayHintBackground,
+        'editorInlayHint.typeForeground': IDEA_LIGHT_EDITOR_CHROME.inlayHintForeground,
+        'editorInlayHint.typeBackground': IDEA_LIGHT_EDITOR_CHROME.inlayHintBackground,
+        'editorInlayHint.parameterForeground': IDEA_LIGHT_EDITOR_CHROME.inlayHintForeground,
+        'editorInlayHint.parameterBackground': IDEA_LIGHT_EDITOR_CHROME.inlayHintBackground,
       },
     });
     registeredIdeaLightThemes.add(monaco);
@@ -955,6 +1007,7 @@ export function createCodeEditorGroup(
     scrollBeyondLastLine: false,
     wordWrap: 'off',
     'semanticHighlighting.enabled': true,
+    inlayHints: { enabled: 'on', padding: true },
     tabSize: 2,
     renderWhitespace: 'selection',
     /* The tool window owns find/replace, so Monaco's own widget stays closed. */
@@ -1700,6 +1753,20 @@ function configureMonacoLanguageDiagnostics(
     allowJs: true,
     checkJs: false,
   });
+  const inlayHintsOptions = {
+    includeInlayParameterNameHints: 'literals',
+    includeInlayFunctionParameterTypeHints: true,
+    includeInlayVariableTypeHints: true,
+    includeInlayPropertyDeclarationTypeHints: true,
+    includeInlayFunctionLikeReturnTypeHints: true,
+    includeInlayEnumMemberValueHints: true,
+  } as const;
+  if (typeof typescriptDefaults.setInlayHintsOptions === 'function') {
+    typescriptDefaults.setInlayHintsOptions(inlayHintsOptions);
+  }
+  if (typeof javascriptDefaults.setInlayHintsOptions === 'function') {
+    javascriptDefaults.setInlayHintsOptions(inlayHintsOptions);
+  }
   return true;
 }
 

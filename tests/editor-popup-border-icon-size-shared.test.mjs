@@ -21,7 +21,7 @@ test('all popup surfaces reuse one visible border token', () => {
   for (const source of [uiStyles, inlineStyles]) {
     assert.match(
       source,
-      /const POPUP_BORDER =\s*'1px solid var\(--dsw-alias-border-selected, var\(--dsw-alias-border-l4, var\(--dsw-alias-border-l3\)\)\)'/u,
+      /const POPUP_BORDER =\s*'1px solid var\(--dsh-editor-popup-border, var\(--dsw-alias-border-selected, var\(--dsw-alias-border-l4, var\(--dsw-alias-border-l3\)\)\)\)'/u,
     );
     assert.match(source, /palette: \{[\s\S]*?border: POPUP_BORDER/u);
     assert.match(source, /namePrompt: \{[\s\S]*?border: POPUP_BORDER/u);
@@ -36,6 +36,18 @@ test('all popup surfaces reuse one visible border token', () => {
   );
   assert.match(floatingPopup, /\.\.\.FLOATING_TOOL_POPUP_SURFACE_STYLE,/u);
   assert.doesNotMatch(searchEverywhere, /style=\{\{\s*\.\.\.styles\.palette,/u);
+});
+
+test('popup surfaces use IDEA Light radius and restrained elevation', () => {
+  for (const source of [uiStyles, inlineStyles]) {
+    const menu = source.slice(source.indexOf('menu: {'), source.indexOf('menuScroll: {'));
+    const submenu = source.slice(source.indexOf('submenu: {'), source.indexOf('menuLabel: {'));
+    assert.match(menu, /borderRadius: 8,/u);
+    assert.match(menu, /boxShadow: '0 6px 18px rgba\(0, 0, 0, 0\.18\)'/u);
+    assert.match(submenu, /borderRadius: 8,/u);
+    assert.match(submenu, /boxShadow: '0 8px 22px rgba\(0, 0, 0, 0\.22\)'/u);
+  }
+  assert.match(floatingPopup, /boxShadow: '0 12px 32px rgba\(0, 0, 0, 0\.22\)'/u);
 });
 
 test('popup icons use the shared 16px size through reusable controls', () => {

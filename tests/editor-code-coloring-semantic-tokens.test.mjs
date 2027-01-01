@@ -297,6 +297,17 @@ test('qualified return type members keep the class token instead of property col
   );
 });
 
+test('TypeScript type references use the semantic reference token', () => {
+  const text = 'function renderUser(user: Plugin): Plugin { return user; }';
+  const tokens = helpers.mergeIdeaLightSemanticTokens(
+    helpers.collectIdeaLightHeuristicSemanticTokens(text, 'typescript'),
+  );
+  const references = tokens
+    .filter((token) => text.slice(token.startCharacter, token.startCharacter + token.length) === 'Plugin')
+    .map((token) => token.tokenType);
+  assert.deepEqual(references, ['ideaTypeReference', 'ideaTypeReference']);
+});
+
 test('interface, type-literal and object-literal keys receive property coloring', () => {
   const text = [
     'interface UserShape {',
@@ -919,7 +930,7 @@ test('preview text ranges preserve IDEA variable and method foregrounds', () => 
       fontStyle: range.fontStyle,
     })),
     [
-      { text: 'endValue', foreground: '#458383', fontStyle: undefined },
+      { text: 'endValue', foreground: '#2a8c7c', fontStyle: undefined },
       { text: 'buildValue', foreground: '#914c07', fontStyle: undefined },
     ],
   );
@@ -930,4 +941,89 @@ test('semantic token types resolve to shared decoration class names', () => {
   assert.equal(helpers.ideaLightSemanticTokenClass('ideaMethod'), 'dsh-idea-token-method');
   assert.equal(helpers.ideaLightSemanticTokenClass('ideaGlobalVariable'), 'dsh-idea-token-global-variable');
   assert.equal(helpers.ideaLightSemanticTokenClass('unknownToken'), null);
+});
+
+test('JS/TS references keep IDEA local, global, function and member colors', () => {
+  const text = [
+    'const classesSet = [{name: "fixture", m: "run"}];',
+    'const target = classesSet[0];',
+    'useFind(target.name, (Plugin) => {',
+    '  reflect_io.list({target: Plugin, type: "method"});',
+    '  const method = this[target.m];',
+    '  const unique_id = time_io.timeId();',
+    '  logging.verb(`args: ${unique_id} ${target}`);',
+    '  logging.debug(`#${unique_id} ${target}: items -> :[${method.length}]`, "\\n");',
+    '  const literal = `reflect_io.list ${unique_id}`;',
+    '  try {',
+    '    const answer = method.apply(this, arguments);',
+    '    return answer;',
+    '  } catch (e) {',
+    '    logging.debug(`failed: [${answer}]`, e.message);',
+    '  }',
+    '});',
+  ].join('\n');
+  const lines = text.split('\n');
+  const tokens = helpers.mergeIdeaLightSemanticTokens(
+    helpers.collectIdeaLightHeuristicSemanticTokens(text, 'typescript'),
+  );
+  const tokenAt = (lineNeedle, value) => {
+    const line = lines.findIndex((entry) => entry.includes(lineNeedle));
+    assert.notEqual(line, -1, `missing fixture line: ${lineNeedle}`);
+    return tokens
+      .filter(
+        (token) =>
+          token.line === line &&
+          lines[line]?.slice(token.startCharacter, token.startCharacter + token.length) === value,
+      )
+      .map((token) => token.tokenType);
+  };
+
+  assert.deepEqual(tokenAt('useFind(target.name', 'useFind'), ['ideaFunction']);
+  assert.deepEqual(tokenAt('useFind(target.name', 'target'), ['ideaVariable']);
+  assert.deepEqual(tokenAt('reflect_io.list', 'reflect_io'), ['ideaGlobalVariable']);
+  assert.deepEqual(tokenAt('reflect_io.list', 'list'), ['ideaMethod']);
+  assert.deepEqual(tokenAt('reflect_io.list', 'target'), ['ideaProperty']);
+  assert.deepEqual(tokenAt('reflect_io.list', 'Plugin'), []);
+  assert.deepEqual(tokenAt('const method', 'target'), ['ideaVariable']);
+  assert.deepEqual(tokenAt('const unique_id', 'unique_id'), ['ideaVariable']);
+  assert.deepEqual(tokenAt('const unique_id', 'time_io'), ['ideaGlobalVariable']);
+  assert.deepEqual(tokenAt('const unique_id', 'timeId'), ['ideaMethod']);
+  assert.deepEqual(tokenAt('logging.verb', 'logging'), ['ideaGlobalVariable']);
+  assert.deepEqual(tokenAt('logging.verb', 'verb'), ['ideaMethod']);
+  assert.deepEqual(tokenAt('logging.verb', 'unique_id'), ['ideaVariable']);
+  assert.deepEqual(tokenAt('logging.verb', 'target'), ['ideaVariable']);
+  assert.deepEqual(tokenAt('logging.debug(`#', 'unique_id'), ['ideaVariable']);
+  assert.deepEqual(tokenAt('logging.debug(`#', 'target'), ['ideaVariable']);
+  assert.deepEqual(tokenAt('logging.debug(`#', 'method'), ['ideaVariable']);
+  assert.deepEqual(tokenAt('logging.debug(`#', 'length'), ['ideaProperty']);
+  assert.deepEqual(tokenAt('const literal', 'reflect_io'), []);
+  assert.deepEqual(tokenAt('const literal', 'unique_id'), ['ideaVariable']);
+  assert.deepEqual(tokenAt('const answer', 'method'), ['ideaVariable']);
+  assert.deepEqual(tokenAt('const answer', 'apply'), ['ideaMethod']);
+  assert.deepEqual(tokenAt('return answer', 'answer'), ['ideaVariable']);
+  assert.equal(tokenAt('logging.debug(`failed', 'e').includes('ideaGlobalVariable'), false);
+  assert.deepEqual(tokenAt('logging.debug(`failed', 'answer'), ['ideaVariable']);
+  assert.deepEqual(tokenAt('logging.debug(`failed', 'message'), ['ideaProperty']);
+});
+
+test('JS/TS method chains after a ternary stay methods instead of returning as class tokens', () => {
+  const text = [
+    'const out = items.map((value) => {',
+    '  return value !== undefined ? fmt_io.stringify(value) : ""',
+    '}).join("\\n");',
+  ].join('\n');
+  const lines = text.split('\n');
+  const tokens = helpers.mergeIdeaLightSemanticTokens(
+    helpers.collectIdeaLightHeuristicSemanticTokens(text, 'typescript'),
+  );
+  const join = tokens.find(
+    (token) =>
+      lines[token.line]?.slice(token.startCharacter, token.startCharacter + token.length) === 'join',
+  );
+  assert.equal(join?.tokenType, 'ideaMethod');
+  const stringify = tokens.find(
+    (token) =>
+      lines[token.line]?.slice(token.startCharacter, token.startCharacter + token.length) === 'stringify',
+  );
+  assert.equal(stringify?.tokenType, 'ideaMethod');
 });

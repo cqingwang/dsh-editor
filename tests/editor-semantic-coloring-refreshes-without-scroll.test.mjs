@@ -30,6 +30,7 @@ function loadWhenReadyHelper() {
     `const requestedSemanticModels = new WeakMap();
      const pendingSemanticModels = new WeakMap();
      const IDEA_SEMANTIC_LANGUAGE_IDS = ['typescript', 'java', 'csharp'];
+     const IDEA_SEMANTIC_LANGUAGE_EXCLUDES = new Set(['plaintext', 'markdown', 'mdx', 'html', 'xml', 'css', 'scss', 'less', 'json']);
      const SEMANTIC_TOKEN_REFRESH_FIRST_RETRY_MS = 16;
      const SEMANTIC_TOKEN_REFRESH_RETRY_MS = 50;
      const SEMANTIC_TOKEN_REFRESH_MAX_ATTEMPTS = 6;

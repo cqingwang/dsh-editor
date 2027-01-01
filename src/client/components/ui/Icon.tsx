@@ -398,11 +398,11 @@ function Icon({ name, size = 14 }: IconProps) {
           }}>
           <path
             d='M1.5 4.1h4.2l1.1 1.2h7.7v6.9a1 1 0 0 1-1 1H2.5a1 1 0 0 1-1-1V4.1Z'
-            fill='#8ba4c7'
+            fill='#b0b7c6'
           />
           <path
             d='M1.5 4.1h4.2l1.1 1.2h7.7'
-            stroke='#6b86ad'
+            stroke='#b0b7c6'
             strokeWidth={0.8}
             fill='none'
           />
@@ -421,11 +421,11 @@ function Icon({ name, size = 14 }: IconProps) {
           }}>
           <path
             d='M1.5 4.1h4.2l1.1 1.2h7.7v6.9a1 1 0 0 1-1 1H2.5a1 1 0 0 1-1-1V4.1Z'
-            fill='#8ba4c7'
+            fill='#b0b7c6'
           />
           <path
             d='M1.5 6.5h13M3.4 6.5 2 13.2M13.8 6.5l-1.2 6.7'
-            stroke='#6b86ad'
+            stroke='#b0b7c6'
             strokeWidth={0.7}
             fill='none'
           />

@@ -32,7 +32,7 @@ test('Project rows expose the search exclusion state to accessibility and toolti
   assert.match(projectPanelSource, /searchDirectoryExcludedWithIncludedDescendant\(row\.path, searchDirectoryRules\)/u);
   assert.match(
     projectPanelSource,
-    /iconClassName: searchExcluded \? 'dsh-editor-tree-icon-search-excluded' : undefined/u,
+    /iconClassName: searchExcluded\s*\?[\s\S]*?'dsh-editor-tree-icon-search-excluded'/u,
   );
   assert.match(projectPanelSource, /ariaDescription: searchExcludedDescription/u);
   assert.match(projectPanelSource, /`\$\{row\.path\}\\n\$\{searchExcludedDescription\}`/u);

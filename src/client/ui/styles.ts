@@ -14,7 +14,7 @@ import {
 export { EDITOR_UI_FONT };
 
 export const POPUP_BORDER =
-  '1px solid var(--dsw-alias-border-selected, var(--dsw-alias-border-l4, var(--dsw-alias-border-l3)))';
+  '1px solid var(--dsh-editor-popup-border, var(--dsw-alias-border-selected, var(--dsw-alias-border-l4, var(--dsw-alias-border-l3))))';
 
 export const styles: Record<string, CSSProperties> = {
   root: {
@@ -184,7 +184,7 @@ export const styles: Record<string, CSSProperties> = {
     border: POPUP_BORDER,
     borderRadius: 8,
     background: 'var(--dsw-alias-bg-base)',
-    boxShadow: '0 16px 48px rgba(0, 0, 0, 0.32)',
+    boxShadow: '0 12px 32px rgba(0, 0, 0, 0.24)',
     overflow: 'hidden',
   },
   paletteInput: {
@@ -205,7 +205,7 @@ export const styles: Record<string, CSSProperties> = {
     border: POPUP_BORDER,
     borderRadius: 8,
     background: 'var(--dsw-alias-bg-base)',
-    boxShadow: '0 12px 32px rgba(0, 0, 0, 0.28)',
+    boxShadow: '0 10px 26px rgba(0, 0, 0, 0.22)',
     display: 'flex',
     flexDirection: 'column',
     gap: 8,
@@ -1225,9 +1225,9 @@ export const styles: Record<string, CSSProperties> = {
     minWidth: 188,
     padding: '4px 0',
     border: POPUP_BORDER,
-    borderRadius: 6,
+    borderRadius: 8,
     background: 'var(--dsw-alias-bg-base)',
-    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.28)',
+    boxShadow: '0 6px 18px rgba(0, 0, 0, 0.18)',
     ...EDITOR_TEXT_STYLE.body,
     userSelect: 'none',
   },
@@ -1291,9 +1291,9 @@ export const styles: Record<string, CSSProperties> = {
     maxWidth: 'min(260px, 60vw)',
     padding: '4px 0',
     border: POPUP_BORDER,
-    borderRadius: 6,
+    borderRadius: 8,
     background: 'var(--dsw-alias-bg-base)',
-    boxShadow: '0 10px 28px rgba(0, 0, 0, 0.28)',
+    boxShadow: '0 8px 22px rgba(0, 0, 0, 0.22)',
     zIndex: 1,
   },
   menuLabel: {
@@ -1469,26 +1469,27 @@ export const styles: Record<string, CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     gap: 3,
-    minWidth: 'max-content',
+    boxSizing: 'border-box',
+    minWidth: '100%',
     width: 'max-content',
-    /* One step up from 22/12: IDEA's project tree reads larger than a dense list. */
-    height: 24,
+    height: 20,
     paddingRight: 8,
-    color: 'var(--dsw-alias-label-secondary)',
+    color: 'var(--dsh-editor-tree-text, #000000)',
     fontSize: EDITOR_FONT_SIZE_SCALE.control,
-    lineHeight: '24px',
+    lineHeight: '20px',
     whiteSpace: 'nowrap',
     cursor: 'pointer',
     userSelect: 'none',
   },
+  /* IDEA Light's focused tree selection uses its blue fill and white text. */
   treeRowSelected: {
-    background: 'var(--dsw-alias-state-business-primary)',
-    color: '#fff',
+    background: 'var(--dsh-editor-tree-selection, #2675bf)',
+    color: 'var(--dsh-editor-tree-selection-text, #ffffff)',
   },
-  /* Extended (⌘/Shift) selection: IDEA fills it lighter than the primary row. */
+  /* Extended selections share the same selection surface. */
   treeRowSelectedSoft: {
-    background: 'color-mix(in srgb, var(--dsw-alias-state-business-primary) 20%, transparent)',
-    color: 'var(--dsw-alias-label-primary)',
+    background: 'var(--dsh-editor-tree-selection, #2675bf)',
+    color: 'var(--dsh-editor-tree-selection-text, #ffffff)',
   },
   chevron: {
     display: 'inline-flex',
@@ -1674,14 +1675,14 @@ export const styles: Record<string, CSSProperties> = {
     borderBottom: '2px solid transparent',
     background: 'transparent',
     color: 'var(--dsw-alias-label-secondary)',
-    fontSize: EDITOR_FONT_SIZE_SCALE.label,
+    fontSize: EDITOR_FONT_SIZE_SCALE.body,
     fontWeight: 500,
     cursor: 'pointer',
-    font: 'inherit',
+    fontFamily: 'inherit',
   },
   commitTabActive: {
     color: 'var(--dsw-alias-label-primary)',
-    borderBottomColor: 'var(--dsw-alias-state-business-primary)',
+    borderBottomColor: 'var(--dsh-editor-tool-window-tab-underline, #4083c9)',
     background: 'var(--dsw-alias-bg-base)',
   },
   logToolbar: {

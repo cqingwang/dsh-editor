@@ -24,7 +24,7 @@ test('the shared gutter layout keeps digits readable while reducing horizontal c
 test('line numbers and folding icons render one compact visual size', () => {
   assert.match(
     injectedCssSource,
-    /\.monaco-editor \.margin-view-overlays \.line-numbers \{[\s\S]*?font-size: var\(--dsh-editor-font-size-caption, 10px\) !important;/u,
+    /\.monaco-editor \.margin-view-overlays \.line-numbers \{[\s\S]*?font-size: var\(--dsh-editor-font-size-caption, 11px\) !important;/u,
   );
   assert.match(
     injectedCssSource,
@@ -43,7 +43,7 @@ test('sticky scroll reuses the same compact line-number and folding geometry', (
 
   assert.match(
     injectedCssSource,
-    /\.monaco-editor \.sticky-line-number,[\s\S]*?\.monaco-editor \.sticky-line-number-inner \{[\s\S]*?font-size: var\(--dsh-editor-font-size-caption, 10px\) !important;/u,
+    /\.monaco-editor \.sticky-line-number,[\s\S]*?\.monaco-editor \.sticky-line-number-inner \{[\s\S]*?font-size: var\(--dsh-editor-font-size-caption, 11px\) !important;/u,
   );
   assert.match(
     stickyFoldRule,

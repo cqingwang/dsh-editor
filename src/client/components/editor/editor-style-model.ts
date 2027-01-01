@@ -22,19 +22,25 @@ export const EDITOR_TERMINAL_FONT_STACK = 'Menlo, Monaco, ui-monospace, SFMono-R
 /** CSS-only token. Canvas-backed xterm must receive EDITOR_TERMINAL_FONT_STACK. */
 export const EDITOR_TERMINAL_FONT = `var(--dsh-editor-font-terminal, ${EDITOR_TERMINAL_FONT_STACK})`;
 
-/** One shared typographic scale for every editor component. */
+/**
+ * One shared typographic scale for every editor component.
+ *
+ * Sized against the user's IDEA on macOS: the IDE runs its UI at Trebuchet MS
+ * 14 with `overrideLafFonts`, so the editor's primary text steps up one
+ * level while captions stay one step below, keeping the same IDE rhythm.
+ */
 export const EDITOR_FONT_SIZE_SCALE = {
-  micro: 9,
-  symbol: 8.5,
-  badge: 8,
-  badgeCompact: 6,
-  caption: 10,
-  label: 11,
-  labelDense: 11.5,
-  body: 12,
-  control: 13,
-  emphasis: 14,
-  display: 15,
+  micro: 9.5,
+  symbol: 9,
+  badge: 8.5,
+  badgeCompact: 6.5,
+  caption: 11,
+  label: 12,
+  labelDense: 12.5,
+  body: 13,
+  control: 14,
+  emphasis: 15,
+  display: 16,
 } as const;
 
 export const EDITOR_RESPONSIVE_FONT_SIZE = {
@@ -55,16 +61,44 @@ export type EditorSurfaceTone = 'toolWindow' | 'code';
 /**
  * Keep Commit and other tool-window chrome on a separate low-glare tone while
  * the Project file tree shares the softer editor reading surface.
+ *
+ * Light values are sampled from the user's running IDEA (JetBrains Light):
+ * content surfaces are plain white and the surrounding chrome uses IDEA's
+ * `panel` grey `#f2f2f2`.
  */
 export const EDITOR_SURFACE_BACKGROUNDS = {
   light: {
-    toolWindow: '#eef1f4',
-    code: '#f9fbf9',
+    toolWindow: '#f2f2f2',
+    code: '#ffffff',
   },
   dark: {
     toolWindow: '#181a1d',
     code: '#1e1e1e',
   },
+} as const;
+
+/**
+ * IDEA Light editor-chrome palette, sampled from the running IDE and the
+ * IntelliJ Light scheme: `GUTTER_BACKGROUND` / `LINE_NUMBERS_COLOR` from the
+ * scheme, tree hover and selection fills from the IntelliJ Light theme file.
+ */
+export const IDEA_LIGHT_EDITOR_CHROME = {
+  gutterBackground: '#f2f2f2',
+  lineNumber: '#adadad',
+  treeText: '#000000',
+  treeHover: '#edf5fc',
+  treeSelection: '#2675bf',
+  treeSelectionText: '#ffffff',
+  modifiedFile: '#005ad9',
+  toolWindowTabUnderline: '#4083c9',
+  popupBorder: '#ababab',
+  excludedRow: '#fffde5',
+  excludedIcon: '#ff9d65',
+  /* IntelliJ's DefaultColorSchemesManager FILESTATUS_IDEA_FILESTATUS_IGNORED. */
+  ignoredText: '#727238',
+  /* IntelliJ inlay-hint pill sampled from the reference editor screenshot. */
+  inlayHintForeground: '#7a7a7a',
+  inlayHintBackground: '#f6f6f6',
 } as const;
 
 export function editorSurfaceBackground(scheme: EditorColorScheme, tone: EditorSurfaceTone): string {
@@ -122,8 +156,8 @@ export const EDITOR_TEXT_STYLE: Record<
   },
 };
 
-/** One code text size across every Monaco editing surface. */
-export const EDITOR_CODE_FONT_SIZE = 13;
+/** One code text size across every Monaco editing surface (IDEA default 14). */
+export const EDITOR_CODE_FONT_SIZE = 14;
 
 /** One line height across every Monaco editing surface. */
-export const EDITOR_CODE_LINE_HEIGHT = 20;
+export const EDITOR_CODE_LINE_HEIGHT = 22;

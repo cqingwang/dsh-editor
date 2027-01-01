@@ -28,7 +28,7 @@ test('the narrowed stripe keeps its label readable, not just its icon', () => {
      width or "Terminal" clips into a stroke; 11px + letterSpacing did not. */
   const text = style('stripeText');
   assert.match(text, /fontSize: EDITOR_FONT_SIZE_SCALE\.caption/u);
-  assert.match(typography, /caption: 10/u);
+  assert.match(typography, /caption: 11/u);
   assert.match(text, /letterSpacing: 0(\.\d+)?,/);
 });
 

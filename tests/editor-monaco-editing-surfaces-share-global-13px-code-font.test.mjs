@@ -4,8 +4,8 @@ import test from 'node:test';
 
 const source = await readFile(new URL('../lib/client.js', import.meta.url), 'utf8');
 
-test('all Monaco editing surfaces share the global 13px code font', () => {
-  assert.match(source, /const EDITOR_CODE_FONT_SIZE = 13;/u);
+test('all Monaco editing surfaces share the global 14px code font', () => {
+  assert.match(source, /const EDITOR_CODE_FONT_SIZE = 14;/u);
   assert.equal((source.match(/fontSize: EDITOR_CODE_FONT_SIZE/gu) ?? []).length, 5);
   for (const marker of ['editor-core.ts', 'diff.ts']) {
     const start = source.indexOf(`/* ─────────────────────── ${marker} ─────────────────────── */`);

@@ -408,6 +408,8 @@ import React from 'react';
 interface WorkspaceEntry {
   path: string;
   kind?: string;
+  ideaExcluded?: boolean;
+  gitIgnored?: boolean;
   [key: string]: unknown;
 }
 interface WorkspaceListResponse {
@@ -2402,6 +2404,7 @@ function EditorWorkspace({
           sort: sortMode,
           foldersFirst: requestFoldersFirst,
           showExcluded: showExcludedFiles,
+          projectMetadata: true,
         });
         const listing = Array.isArray(value.entries) ? value.entries : [];
         setRoot(value.root ?? '');
@@ -2449,6 +2452,7 @@ function EditorWorkspace({
             sort: sortMode,
             foldersFirst,
             showExcluded: showExcludedFiles,
+            projectMetadata: true,
           });
           return Array.isArray(result?.entries) ? result.entries : [];
         };
@@ -2585,6 +2589,7 @@ function EditorWorkspace({
           sort: sortMode,
           foldersFirst,
           showExcluded: showExcludedFiles,
+          projectMetadata: true,
         });
         if (treeRootRef.current !== workspaceRoot) return;
         const listing = Array.isArray(listingValue?.entries) ? listingValue.entries : [];
@@ -2610,6 +2615,7 @@ function EditorWorkspace({
               sort: sortMode,
               foldersFirst,
               showExcluded: showExcludedFiles,
+              projectMetadata: true,
             });
             return Array.isArray(result?.entries) ? result.entries : [];
           },
@@ -7230,6 +7236,7 @@ function EditorWorkspace({
               sort: sortMode,
               foldersFirst,
               showExcluded: showExcludedFiles,
+              projectMetadata: true,
             });
             setChildren((current) => ({
               ...current,
@@ -7349,6 +7356,7 @@ function EditorWorkspace({
             sort: sortMode,
             foldersFirst,
             showExcluded: showExcludedFiles,
+            projectMetadata: true,
           });
           const rows = value.entries ?? [];
           nextChildren[path] = rows;
@@ -8253,6 +8261,7 @@ function EditorWorkspace({
         sort: sortMode,
         foldersFirst,
         showExcluded: showExcludedFiles,
+        projectMetadata: true,
       });
       if (createState.parent === '') setEntries(Array.isArray(value.entries) ? value.entries : []);
       else

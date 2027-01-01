@@ -18,9 +18,9 @@ test('Project and Commit lists both expose horizontal scrolling for long rows', 
   assert.match(commit, /overflow: 'auto'/);
 });
 
-test('intrinsic-width rows remain available inside those scroll containers', () => {
+test('rows fill the viewport while long content remains scrollable', () => {
   const projectRow = source.slice(source.indexOf('treeRow: {'), source.indexOf('treeRowSelected: {'));
-  assert.match(projectRow, /minWidth: 'max-content'/);
+  assert.match(projectRow, /minWidth: '100%'/);
   assert.match(projectRow, /width: 'max-content'/);
   assert.match(source, /'data-dsh-changes-list': ''/);
   assert.match(source, /ref: scrollRefs\?\.changes \?\? null/);

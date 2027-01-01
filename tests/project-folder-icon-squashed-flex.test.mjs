@@ -39,6 +39,44 @@ test('folder icons are one step larger than file icons', () => {
   assert.match(entryIconSource, /name='file'[\s\S]*?size=\{16\}/);
 });
 
+test('IDEA-excluded folder icons use the screenshot orange through the SVG paths', () => {
+  const injectedCss = readFileSync(join(root, 'src/client/injected-css.ts'), 'utf8');
+  const styleModel = readFileSync(
+    join(root, 'src/client/components/editor/editor-style-model.ts'),
+    'utf8',
+  );
+  assert.match(styleModel, /excludedIcon: '#ff9d65'/u);
+  assert.match(
+    injectedCss,
+    /\.dsh-editor-tree-row-idea-excluded \.dsh-editor-tree-icon-idea-excluded svg path:first-child \{ fill: var\(--dsh-editor-tree-excluded-icon, #ff9d65\) !important; \}/u,
+  );
+  assert.match(
+    injectedCss,
+    /\.dsh-editor-tree-row-idea-excluded \.dsh-editor-tree-icon-idea-excluded svg path \+ path \{ stroke: var\(--dsh-editor-tree-excluded-icon, #ff9d65\) !important; \}/u,
+  );
+  assert.match(
+    injectedCss,
+    /\.dsh-editor-tree-row-idea-excluded \.dsh-editor-tree-name-idea-excluded \{ color: var\(--dsh-editor-tree-ignored-text, #727238\); \}/u,
+  );
+});
+
+test('normal folders use IDEA grey-blue and Git-ignored rows keep white with olive text', () => {
+  assert.match(iconSource, /case 'folder':[\s\S]*?fill='#b0b7c6'[\s\S]*?case 'folderOpen':/u);
+  assert.match(iconSource, /case 'folderOpen':[\s\S]*?fill='#b0b7c6'[\s\S]*?case 'file':/u);
+  const injectedCss = readFileSync(join(root, 'src/client/injected-css.ts'), 'utf8');
+  assert.doesNotMatch(
+    injectedCss,
+    /\.dsh-editor-tree-row-git-ignored[^{]*\{[^}]*background:/u,
+  );
+  assert.doesNotMatch(injectedCss, /dsh-editor-tree-icon-git-ignored/u);
+  assert.match(
+    injectedCss,
+    /\.dsh-editor-tree-row-git-ignored \.dsh-editor-tree-name-git-ignored \{ color: var\(--dsh-editor-tree-ignored-text, #727238\); \}/u,
+  );
+  assert.match(injectedCss, /--dsh-editor-tree-text: \$\{IDEA_LIGHT_EDITOR_CHROME\.treeText\};/u);
+  assert.match(injectedCss, /--dsh-editor-tree-ignored-text: \$\{IDEA_LIGHT_EDITOR_CHROME\.ignoredText\};/u);
+});
+
 test('the tree label is one step larger than before', () => {
   const row = styleBlock('treeRow');
   assert.match(row, /fontSize: EDITOR_FONT_SIZE_SCALE\.control/u);
@@ -46,5 +84,5 @@ test('the tree label is one step larger than before', () => {
     new URL('../src/client/components/editor/editor-style-model.ts', import.meta.url),
     'utf8',
   );
-  assert.match(typography, /control: 13/u);
+  assert.match(typography, /control: 14/u);
 });

@@ -15,6 +15,7 @@ test('TypeScript module-not-found false positives are targeted without disabling
   const defaults = (kind) => ({
     setDiagnosticsOptions: (options) => calls.push({ kind, type: 'diagnostics', options }),
     setCompilerOptions: (options) => calls.push({ kind, type: 'compiler', options }),
+    setInlayHintsOptions: (options) => calls.push({ kind, type: 'inlayHints', options }),
   });
   const monaco = {
     languages: {
@@ -43,6 +44,10 @@ test('TypeScript module-not-found false positives are targeted without disabling
     assert.equal(compiler.options.jsx, 4);
     assert.equal(compiler.options.jsxImportSource, 'react');
     assert.equal(compiler.options.downlevelIteration, true);
+    const inlayHints = calls.find((entry) => entry.kind === kind && entry.type === 'inlayHints');
+    assert.equal(inlayHints.options.includeInlayParameterNameHints, 'literals');
+    assert.equal(inlayHints.options.includeInlayVariableTypeHints, true);
+    assert.equal(inlayHints.options.includeInlayFunctionLikeReturnTypeHints, true);
   }
 });
 

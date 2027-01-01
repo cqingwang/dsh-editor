@@ -5,7 +5,10 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const source = (readFileSync(join(root, 'src/client/components/project/ProjectPanel.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'lib/client.js'), 'utf8'));
+const source =
+  readFileSync(join(root, 'src/client/components/project/ProjectPanel.tsx'), 'utf8') +
+  '\n' +
+  readFileSync(join(root, 'lib/client.js'), 'utf8');
 
 /** Evaluate one shipping helper by brace balance. */
 function load(name, extra = '') {
@@ -24,7 +27,7 @@ function load(name, extra = '') {
   throw new Error(`unbalanced braces in ${name}`);
 }
 
-test('the activity stripe is narrower than before, like IDEA\'s', () => {
+test("the activity stripe is narrower than before, like IDEA's", () => {
   const start = source.indexOf('      stripe: {');
   const block = source.slice(start, source.indexOf('      stripeItem: {', start));
   const width = /flex: '0 0 (\d+)px'/.exec(block);
@@ -78,11 +81,13 @@ test('a root outside the home directory keeps an absolute path', () => {
 });
 
 test('the root row renders name and path as separate, shrinkable spans', () => {
-  const start = source.indexOf("...(row.root ? styles.treeRootLabel : null)");
-  assert.notEqual(start, -1);
-  const block = source.slice(start, start + 3200);
+  const panel = readFileSync(join(root, 'src/client/components/project/ProjectPanel.tsx'), 'utf8');
+  const nameStart = panel.indexOf('const renderProjectRowName =');
+  const inlineStart = panel.indexOf('const renderProjectRowInlineEditor =', nameStart);
+  const trailingStart = panel.indexOf('const renderProjectRowTrailing =', inlineStart);
+  assert.ok(nameStart >= 0 && inlineStart > nameStart && trailingStart > inlineStart);
+  const block = panel.slice(nameStart, trailingStart);
   /* Only the path may shrink; the name is `flex: none`. */
   assert.match(block, /styles\.treeRootLabel/);
-  assert.match(block, /styles\.treeRootPath/);
-  assert.match(block, /splitRootLabel\(root, home\)\.path/);
+  assert.match(panel.slice(trailingStart), /styles\.treeRootPath[\s\S]*?splitRootLabel\(root, home\)\.path/u);
 });

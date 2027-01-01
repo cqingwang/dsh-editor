@@ -14,6 +14,8 @@ export interface FileTreeViewRow {
   root?: boolean;
   continues?: boolean[];
   searchOpen?: boolean;
+  ideaExcluded?: boolean;
+  gitIgnored?: boolean;
 }
 
 export interface FileTreeViewRowPosition {
@@ -36,6 +38,7 @@ export interface FileTreeViewRowDecoration {
   className?: string;
   style?: React.CSSProperties;
   iconClassName?: string;
+  nameClassName?: string;
   title?: string;
   ariaDescription?: string;
   draggable?: boolean;
@@ -199,14 +202,17 @@ function FileTreeView<Row extends FileTreeViewRow>({
               if (element !== null) rowRefs.current.set(row.path, element);
               else rowRefs.current.delete(row.path);
             }}
-            className={
-              decoration?.className ??
-              (selected
+            className={[
+              'dsh-editor-tree-row',
+              selected
                 ? primary
-                  ? 'dsh-editor-tree-row dsh-editor-tree-row-selected'
-                  : 'dsh-editor-tree-row dsh-editor-tree-row-selected dsh-editor-tree-row-extended'
-                : 'dsh-editor-tree-row')
-            }
+                  ? 'dsh-editor-tree-row-selected'
+                  : 'dsh-editor-tree-row-selected dsh-editor-tree-row-extended'
+                : '',
+              decoration?.className ?? '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             style={{
               ...styles.treeRow,
               ...(selected ? (primary ? styles.treeRowSelected : styles.treeRowSelectedSoft) : null),
@@ -260,7 +266,9 @@ function FileTreeView<Row extends FileTreeViewRow>({
               <span
                 style={{
                   ...styles.chevron,
-                  color: selected ? '#fff' : 'var(--dsw-alias-label-tertiary)',
+                  color: selected
+                    ? 'var(--dsh-editor-tree-selection-text, #ffffff)'
+                    : 'var(--dsw-alias-label-tertiary)',
                 }}
                 role='button'
                 tabIndex={-1}
@@ -309,11 +317,12 @@ function FileTreeView<Row extends FileTreeViewRow>({
             {renderInlineEditor?.(row) ??
               (renderName === undefined ? (
                 <span
+                  className={decoration?.nameClassName}
                   style={{
                     ...styles.treeName,
                     ...(row.root ? styles.treeRootName : null),
                     ...(row.root ? styles.treeRootLabel : null),
-                    ...(selected ? { color: '#fff' } : null),
+                    ...(selected ? { color: 'var(--dsh-editor-tree-selection-text, #ffffff)' } : null),
                   }}>
                   {row.name ?? row.path}
                 </span>

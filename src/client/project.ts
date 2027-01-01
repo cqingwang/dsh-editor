@@ -766,6 +766,7 @@ export async function uploadWorkspaceDropToProject(input: ProjectUploadInput): P
         sort: sortMode,
         foldersFirst,
         showExcluded: showExcludedFiles,
+        projectMetadata: true,
       });
       const entries = Array.isArray(listing.entries) ? (listing.entries as ProjectTreeRow[]) : [];
       setChildren((current) => ({ ...current, [targetDirectory]: entries }));
@@ -777,6 +778,7 @@ export async function uploadWorkspaceDropToProject(input: ProjectUploadInput): P
         sort: sortMode,
         foldersFirst,
         showExcluded: showExcludedFiles,
+        projectMetadata: true,
       });
       setEntries(Array.isArray(listing.entries) ? (listing.entries as ProjectTreeRow[]) : []);
     }

@@ -39,6 +39,42 @@ test('path queries search the compact persisted stream without losing literal pu
   );
 });
 
+test('Unicode case folding cannot shift compact path record offsets', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-editor-path-query-unicode-root-'));
+  const indexDirectory = await mkdtemp(join(tmpdir(), 'dsh-editor-path-query-unicode-index-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  t.after(() => rm(indexDirectory, { recursive: true, force: true }));
+  await Promise.all(
+    ['İ.ts', 'ordinary.ts', 'ß.ts', 'Σ.ts'].map((name) => writeFile(join(root, name), 'export {};\n', 'utf8')),
+  );
+  await rebuildWorkspaceSearchIndex(root, { searchIndexDirectory: indexDirectory });
+
+  const watcher = new WorkspaceWatcher(root, () => {}, {
+    watchImpl() {
+      return { close() {}, on() {} };
+    },
+  });
+  t.after(() => watcher.close());
+  watcher.start();
+  const search = (query) =>
+    workspaceFileOperations.search(root, query, {
+      respectGitIgnore: true,
+      searchDirectoryRules: { excludedDirectories: [], includedDirectories: [] },
+      searchIndex: true,
+      searchIndexDirectory: indexDirectory,
+      filesOnly: true,
+    });
+
+  assert.deepEqual((await search('ordinary')).entries.map((entry) => entry.path), ['ordinary.ts']);
+  const dottedI = (await search('i')).entries.map((entry) => entry.path);
+  assert.equal(dottedI.length, 2);
+  assert.ok(dottedI.includes('İ.ts'));
+  assert.ok(dottedI.includes('ordinary.ts'));
+  assert.deepEqual((await search('İ')).entries.map((entry) => entry.path), ['İ.ts']);
+  assert.deepEqual((await search('ß')).entries.map((entry) => entry.path), ['ß.ts']);
+  assert.deepEqual((await search('σ')).entries.map((entry) => entry.path), ['Σ.ts']);
+});
+
 test('broad path queries retain the bounded best matches without sorting every hit', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'dsh-editor-path-query-broad-root-'));
   const indexDirectory = await mkdtemp(join(tmpdir(), 'dsh-editor-path-query-broad-index-'));

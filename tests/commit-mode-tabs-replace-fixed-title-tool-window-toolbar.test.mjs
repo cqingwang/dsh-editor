@@ -83,3 +83,12 @@ test('Commit actions overflow before they can clip the mode tabs or branch chip'
   assert.deepEqual(fit(200, 116, 0, 3, 34), { left: 0, right: 0 });
   assert.match(styles, /commitToolbarTitleAction:\s*\{\s*flex: '0 0 auto'/);
 });
+
+test('Commit mode tabs use IDEA tool-window typography and underline color', () => {
+  const tab = styles.slice(styles.indexOf('commitTab: {'), styles.indexOf('commitTabActive: {'));
+  const active = styles.slice(styles.indexOf('commitTabActive: {'), styles.indexOf('logToolbar: {'));
+  assert.match(tab, /fontSize: EDITOR_FONT_SIZE_SCALE\.body/u);
+  assert.match(tab, /fontFamily: 'inherit'/u);
+  assert.doesNotMatch(tab, /font: 'inherit'/u);
+  assert.match(active, /borderBottomColor: 'var\(--dsh-editor-tool-window-tab-underline, #4083c9\)'/u);
+});

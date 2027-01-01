@@ -18,7 +18,7 @@ test('FloatingToolPopup owns shared drag, resize and backdrop behavior', () => {
   assert.match(popup, /border: POPUP_BORDER/u);
   assert.match(
     uiStyles,
-    /POPUP_BORDER =\s+'1px solid var\(--dsw-alias-border-selected, var\(--dsw-alias-border-l4, var\(--dsw-alias-border-l3\)\)\)'/u,
+    /POPUP_BORDER =\s+'1px solid var\(--dsh-editor-popup-border, var\(--dsw-alias-border-selected, var\(--dsw-alias-border-l4, var\(--dsw-alias-border-l3\)\)\)\)'/u,
   );
   assert.match(popup, /\.\.\.FLOATING_TOOL_POPUP_SURFACE_STYLE/u);
   assert.match(popup, /FIND_POPUP_RESIZE_DIRECTIONS\.map/u);

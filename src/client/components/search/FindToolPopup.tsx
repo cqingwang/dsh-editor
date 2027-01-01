@@ -41,7 +41,7 @@ const FLOATING_TOOL_POPUP_SURFACE_STYLE: React.CSSProperties = {
   border: POPUP_BORDER,
   borderRadius: 8,
   background: 'var(--dsw-alias-bg-base)',
-  boxShadow: '0 16px 48px rgba(0, 0, 0, 0.28)',
+  boxShadow: '0 12px 32px rgba(0, 0, 0, 0.22)',
   overflow: 'hidden',
 };
 

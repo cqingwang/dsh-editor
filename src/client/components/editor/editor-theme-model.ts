@@ -1,29 +1,41 @@
 import type * as Monaco from 'monaco-editor';
 
-/** IntelliJ IDEA 2026.2 Light semantic palette, sourced from Default.icls + JS defaults. */
+/**
+ * IntelliJ IDEA Light semantic palette.
+ *
+ * Values come from the user's IDEA resources: `themes/Light.xml` in
+ * `intellij.platform.ide.impl.jar`, `colorSchemes/Default.xml` in the
+ * JavaScript plugin, and `DefaultColorSchemesManager.xml` for inherited keys.
+ * Short values follow `ValueElementReader.toColor()`: values shorter than six
+ * digits are parsed as hexadecimal integers, so `67d17` becomes RGB `#067d17`
+ * and `7e8a` becomes `#007e8a`. Declaration and reference tokens stay separate:
+ * inherited class/interface names use the default identifier color, while
+ * JavaScript semantic type references retain the scheme's purple.
+ */
 export const IDEA_LIGHT_THEME_ID = 'dsh-editor-idea-light';
 
 export const IDEA_LIGHT_TOKEN_COLORS = {
-  keyword: '000080',
-  string: '008000',
-  number: '0000ff',
-  comment: '808080',
-  localVariable: '458383',
-  globalVariable: '660e7a',
+  keyword: '0033b3',
+  string: '067d17',
+  number: '1750eb',
+  comment: '8c8c8c',
+  localVariable: '2a8c7c',
+  globalVariable: '830091',
   method: '914c07',
   function: '000000',
-  property: '660e7a',
-  constant: '660e7a',
-  class: '660e7a',
-  interface: '660e7a',
-  enum: '660e7a',
-  typeAlias: '660e7a',
-  typeParameter: '20999d',
+  property: '871094',
+  constant: '871094',
+  class: '000000',
+  interface: '000000',
+  enum: '000000',
+  typeAlias: '000000',
+  typeReference: '660e7a',
+  typeParameter: '007e8a',
   parameter: '000000',
-  annotation: '808000',
+  annotation: '9e880d',
   jsxComponent: 'b21dbf',
-  regexp: 'ff0000',
-  escape: '000080',
+  regexp: '264eff',
+  escape: '0037a6',
 } as const;
 
 export const IDEA_LIGHT_SEMANTIC_TOKEN_TYPES = [
@@ -31,6 +43,7 @@ export const IDEA_LIGHT_SEMANTIC_TOKEN_TYPES = [
   'ideaInterface',
   'ideaEnum',
   'ideaTypeAlias',
+  'ideaTypeReference',
   'ideaModule',
   'ideaTypeParameter',
   'ideaParameter',
@@ -49,6 +62,7 @@ export const IDEA_LIGHT_SEMANTIC_TOKEN_CLASS = {
   ideaInterface: 'dsh-idea-token-interface',
   ideaEnum: 'dsh-idea-token-enum',
   ideaTypeAlias: 'dsh-idea-token-type-alias',
+  ideaTypeReference: 'dsh-idea-token-type-reference',
   ideaModule: 'dsh-idea-token-module',
   ideaTypeParameter: 'dsh-idea-token-type-parameter',
   ideaParameter: 'dsh-idea-token-parameter',
@@ -70,6 +84,7 @@ export function ideaLightSemanticDecorationRules(): string[] {
     [IDEA_LIGHT_SEMANTIC_TOKEN_CLASS.ideaInterface]: { color: colors.interface },
     [IDEA_LIGHT_SEMANTIC_TOKEN_CLASS.ideaEnum]: { color: colors.enum },
     [IDEA_LIGHT_SEMANTIC_TOKEN_CLASS.ideaTypeAlias]: { color: colors.typeAlias },
+    [IDEA_LIGHT_SEMANTIC_TOKEN_CLASS.ideaTypeReference]: { color: colors.typeReference },
     [IDEA_LIGHT_SEMANTIC_TOKEN_CLASS.ideaModule]: { color: colors.class },
     [IDEA_LIGHT_SEMANTIC_TOKEN_CLASS.ideaTypeParameter]: { color: colors.typeParameter },
     [IDEA_LIGHT_SEMANTIC_TOKEN_CLASS.ideaParameter]: { color: colors.parameter },
@@ -84,12 +99,15 @@ export function ideaLightSemanticDecorationRules(): string[] {
       color: colors.globalVariable,
       fontStyle: 'italic',
     },
-    [IDEA_LIGHT_SEMANTIC_TOKEN_CLASS.ideaConstant]: { color: colors.constant },
+    [IDEA_LIGHT_SEMANTIC_TOKEN_CLASS.ideaConstant]: {
+      color: colors.constant,
+      fontStyle: 'italic',
+    },
     [IDEA_LIGHT_SEMANTIC_TOKEN_CLASS.ideaJsxComponent]: { color: colors.jsxComponent },
     [IDEA_LIGHT_SEMANTIC_TOKEN_CLASS.ideaAnnotation]: { color: colors.annotation },
   }).map(
     ([className, style]) =>
-      `.monaco-editor .${className} { color: #${style.color} !important; font-style: ${style.fontStyle ?? 'normal'}; }`,
+      `.monaco-editor .${className} { color: #${style.color} !important; font-style: ${'fontStyle' in style ? (style.fontStyle ?? 'normal') : 'normal'}; }`,
   );
 }
 
@@ -129,6 +147,7 @@ export function ideaLightTokenRules(): Monaco.editor.ITokenThemeRule[] {
     { token: 'ideaInterface', foreground: colors.interface },
     { token: 'ideaEnum', foreground: colors.enum },
     { token: 'ideaTypeAlias', foreground: colors.typeAlias },
+    { token: 'ideaTypeReference', foreground: colors.typeReference },
     { token: 'ideaModule', foreground: colors.class },
     { token: 'ideaTypeParameter', foreground: colors.typeParameter },
     { token: 'ideaParameter', foreground: colors.parameter },
@@ -137,7 +156,7 @@ export function ideaLightTokenRules(): Monaco.editor.ITokenThemeRule[] {
     { token: 'ideaProperty', foreground: colors.property },
     { token: 'ideaVariable', foreground: colors.localVariable },
     { token: 'ideaGlobalVariable', foreground: colors.globalVariable, fontStyle: 'italic' },
-    { token: 'ideaConstant', foreground: colors.constant },
+    { token: 'ideaConstant', foreground: colors.constant, fontStyle: 'italic' },
     { token: 'ideaJsxComponent', foreground: colors.jsxComponent },
     { token: 'ideaAnnotation', foreground: colors.annotation },
   ];
@@ -229,8 +248,151 @@ function shellVariableExpressionLength(text: string, index: number): number {
   return plain?.[0].length ?? 0;
 }
 
+const SCRIPT_LANGUAGE_IDS = new Set(['javascript', 'javascriptreact', 'typescript', 'typescriptreact']);
+
+function isScriptLanguage(languageId: string): boolean {
+  return SCRIPT_LANGUAGE_IDS.has(languageId.toLowerCase());
+}
+
+/**
+ * Mask JS/TS comments and literal string segments while leaving template
+ * interpolation expressions (`${...}`) visible to the semantic pass.
+ *
+ * The legacy masker treated an entire template literal as one opaque string,
+ * so references such as `${unique_id}` and `${items.length}` were never
+ * colored even though IDEA colors the expression normally and keeps only the
+ * surrounding template text green.
+ */
+function maskScriptCommentsAndStrings(text: string): string {
+  const masked = text.split('');
+  type Frame =
+    | { kind: 'code' }
+    | { kind: 'interpolation'; braceDepth: number }
+    | { kind: 'single' | 'double' | 'template' | 'lineComment' | 'blockComment' };
+  const stack: Frame[] = [{ kind: 'code' }];
+  const maskCharacter = (index: number): void => {
+    masked[index] = text[index] === '\n' ? '\n' : ' ';
+  };
+  let index = 0;
+  while (index < text.length) {
+    const frame = stack[stack.length - 1];
+    const character = text[index];
+    const next = text[index + 1] ?? '';
+    if (frame.kind === 'lineComment') {
+      if (character === '\n') {
+        stack.pop();
+        index += 1;
+      } else {
+        maskCharacter(index);
+        index += 1;
+      }
+      continue;
+    }
+    if (frame.kind === 'blockComment') {
+      if (character === '*' && next === '/') {
+        maskCharacter(index);
+        maskCharacter(index + 1);
+        stack.pop();
+        index += 2;
+      } else {
+        maskCharacter(index);
+        index += 1;
+      }
+      continue;
+    }
+    if (frame.kind === 'single' || frame.kind === 'double') {
+      const quote = frame.kind === 'single' ? "'" : '"';
+      if (character === '\\' && next !== '') {
+        maskCharacter(index);
+        maskCharacter(index + 1);
+        index += 2;
+        continue;
+      }
+      maskCharacter(index);
+      if (character === quote) stack.pop();
+      index += 1;
+      continue;
+    }
+    if (frame.kind === 'template') {
+      if (character === '\\' && next !== '') {
+        maskCharacter(index);
+        maskCharacter(index + 1);
+        index += 2;
+        continue;
+      }
+      if (character === '`') {
+        maskCharacter(index);
+        stack.pop();
+        index += 1;
+        continue;
+      }
+      if (character === '$' && next === '{') {
+        maskCharacter(index);
+        maskCharacter(index + 1);
+        stack.push({ kind: 'interpolation', braceDepth: 0 });
+        index += 2;
+        continue;
+      }
+      maskCharacter(index);
+      index += 1;
+      continue;
+    }
+    if (character === '/' && next === '/') {
+      maskCharacter(index);
+      maskCharacter(index + 1);
+      stack.push({ kind: 'lineComment' });
+      index += 2;
+      continue;
+    }
+    if (character === '/' && next === '*') {
+      maskCharacter(index);
+      maskCharacter(index + 1);
+      stack.push({ kind: 'blockComment' });
+      index += 2;
+      continue;
+    }
+    if (character === "'") {
+      maskCharacter(index);
+      stack.push({ kind: 'single' });
+      index += 1;
+      continue;
+    }
+    if (character === '"') {
+      maskCharacter(index);
+      stack.push({ kind: 'double' });
+      index += 1;
+      continue;
+    }
+    if (character === '`') {
+      maskCharacter(index);
+      stack.push({ kind: 'template' });
+      index += 1;
+      continue;
+    }
+    if (frame.kind === 'interpolation') {
+      if (character === '{') {
+        frame.braceDepth += 1;
+        index += 1;
+        continue;
+      }
+      if (character === '}') {
+        if (frame.braceDepth === 0) {
+          maskCharacter(index);
+          stack.pop();
+          index += 1;
+          continue;
+        }
+        frame.braceDepth -= 1;
+      }
+    }
+    index += 1;
+  }
+  return masked.join('');
+}
+
 /** Mask comments and string bodies while preserving offsets and line breaks. */
 function maskCommentsAndStrings(text: string, languageId = ''): string {
+  if (isScriptLanguage(languageId)) return maskScriptCommentsAndStrings(text);
   const masked = text.split('');
   let state: 'code' | 'lineComment' | 'blockComment' | 'single' | 'double' | 'template' = 'code';
   let escaped = false;
@@ -979,7 +1141,7 @@ function addClassFieldTokens(target: IdeaLightSemanticToken[], masked: string, l
 }
 
 function addReturnTypeQualifiedMembers(target: IdeaLightSemanticToken[], masked: string, lineStarts: number[]): void {
-  for (const match of masked.matchAll(/\)\s*:\s*([^=;{]+?)(?=\s*(?:=>|\{|;|$))/gu)) {
+  for (const match of masked.matchAll(/\)[ \t]*:[ \t]*([^\n=;{]+?)(?=\s*(?:=>|\{|;|$))/gu)) {
     const group = match[1] ?? '';
     const groupOffset = (match.index ?? 0) + match[0].indexOf(group);
     for (const member of group.matchAll(/\.\s*([A-Za-z_$][\w$]*)/gu)) {
@@ -989,6 +1151,47 @@ function addReturnTypeQualifiedMembers(target: IdeaLightSemanticToken[], masked:
       const token = semanticTokenAt(masked, lineStarts, offset, value.length, 'ideaClass', 75);
       if (token !== null) target.push(token);
     }
+  }
+}
+
+function isTypeAnnotationColon(masked: string, colonIndex: number): boolean {
+  const before = masked.slice(0, colonIndex).trimEnd();
+  if (before.endsWith(')')) return true;
+  let depth = 0;
+  for (let index = colonIndex - 1; index >= 0; index -= 1) {
+    const character = masked[index];
+    if (character === ')') depth += 1;
+    else if (character === '(') {
+      if (depth === 0) return true;
+      depth -= 1;
+    } else if (depth === 0 && (character === '\n' || character === ';' || character === '{' || character === '}')) {
+      break;
+    }
+  }
+  const lineStart = masked.lastIndexOf('\n', colonIndex - 1) + 1;
+  const prefix = masked.slice(lineStart, colonIndex);
+  return /\b(?:const|let|var|readonly|public|private|protected|static|declare|type|interface)\b[^:=;{}]*$/u.test(
+    prefix,
+  );
+}
+
+/** Mark TypeScript type positions without reclassifying declaration names. */
+function addTypeScriptTypeReferences(
+  target: IdeaLightSemanticToken[],
+  masked: string,
+  lineStarts: number[],
+  languageId: string,
+): void {
+  if (!['typescript', 'typescriptreact', 'javascript', 'javascriptreact'].includes(languageId)) return;
+  for (const match of masked.matchAll(/(:|\bextends\b|\bimplements\b)\s*([A-Z][\w$]*(?:\.[A-Z][\w$]*)*)/gu)) {
+    const delimiter = match[1] ?? '';
+    if (delimiter === ':' && !isTypeAnnotationColon(masked, match.index ?? 0)) continue;
+    const path = match[2] ?? '';
+    const value = path.split('.').at(-1) ?? '';
+    if (value === '' || RESERVED_WORDS.has(value)) continue;
+    const offset = (match.index ?? 0) + match[0].lastIndexOf(value);
+    const token = semanticTokenAt(masked, lineStarts, offset, value.length, 'ideaTypeReference', 74);
+    if (token !== null) target.push(token);
   }
 }
 
@@ -1120,6 +1323,105 @@ function addShellSemanticTokens(target: IdeaLightSemanticToken[], masked: string
   }
 }
 
+function isScriptMethodDeclaration(masked: string, identifierOffset: number, openParenIndex: number): boolean {
+  const lineStart = masked.lastIndexOf('\n', identifierOffset - 1) + 1;
+  const prefix = masked.slice(lineStart, identifierOffset);
+  const delimiter = Math.max(
+    prefix.lastIndexOf('{'),
+    prefix.lastIndexOf('}'),
+    prefix.lastIndexOf(';'),
+    prefix.lastIndexOf(','),
+  );
+  const segment = delimiter >= 0 ? prefix.slice(delimiter + 1) : prefix;
+  if (
+    !/^\s*(?:(?:public|private|protected|static|readonly|async|get|set|override|abstract|declare)\s+|\*\s*)*$/u.test(
+      segment,
+    )
+  ) {
+    return false;
+  }
+  const close = matchingBrace(masked, openParenIndex, '(', ')');
+  if (close < 0) return false;
+  const after = masked.slice(close + 1).trimStart();
+  return after.startsWith('{') || /^:\s*[^\n=;{}]+/u.test(after);
+}
+
+/**
+ * Extend the heuristic pass with the reference-level colors IDEA's JS/TS
+ * highlighter applies: declared locals stay teal at every use, unknown
+ * lowercase receivers are purple module/global variables, and unqualified
+ * calls use the black italic function color instead of the member-method brown.
+ */
+function addScriptSemanticReferenceTokens(
+  target: IdeaLightSemanticToken[],
+  masked: string,
+  lineStarts: number[],
+): void {
+  const effective = mergeIdeaLightSemanticTokens(target);
+  const localNames = new Set<string>();
+  const parameterNames = new Set<string>();
+  for (const token of effective) {
+    const offset = (lineStarts[token.line] ?? 0) + token.startCharacter;
+    const value = masked.slice(offset, offset + token.length);
+    if (value === '') continue;
+    if (token.tokenType === 'ideaVariable' && (token.priority ?? 0) >= 60) localNames.add(value);
+    else if (token.tokenType === 'ideaParameter') parameterNames.add(value);
+  }
+  for (const match of masked.matchAll(/\bcatch\s*\(\s*([A-Za-z_$][\w$]*)/gu)) {
+    const value = match[1] ?? '';
+    if (value !== '') parameterNames.add(value);
+  }
+
+  for (const match of masked.matchAll(IDENTIFIER)) {
+    const value = match[0];
+    if (!localNames.has(value) || RESERVED_WORDS.has(value)) continue;
+    const offset = match.index ?? 0;
+    if (offset > 0 && masked[offset - 1] === '.') continue;
+    const before = masked.slice(0, offset).trimEnd();
+    const after = masked.slice(offset + value.length).trimStart();
+    if (after.startsWith('(')) continue;
+    if (after.startsWith(':') && /[{,;]$/u.test(before)) continue;
+    const previousWord = /([A-Za-z_$][\w$]*)$/u.exec(before)?.[1] ?? '';
+    if (
+      [
+        'const',
+        'let',
+        'var',
+        'function',
+        'class',
+        'interface',
+        'type',
+        'enum',
+        'namespace',
+        'import',
+        'export',
+      ].includes(previousWord)
+    ) {
+      continue;
+    }
+    const token = semanticTokenAt(masked, lineStarts, offset, value.length, 'ideaVariable', 60);
+    if (token !== null) target.push(token);
+  }
+
+  for (const match of masked.matchAll(/(?<![.\w$])([A-Za-z_$][\w$]*)\s*\./gu)) {
+    const value = match[1] ?? '';
+    if (
+      value === '' ||
+      RESERVED_WORDS.has(value) ||
+      localNames.has(value) ||
+      parameterNames.has(value) ||
+      /^[A-Z]/u.test(value)
+    ) {
+      continue;
+    }
+    const offset = (match.index ?? 0) + match[0].indexOf(value);
+    const before = masked.slice(Math.max(0, offset - 8), offset).trimEnd();
+    if (/\bnew$/u.test(before)) continue;
+    const token = semanticTokenAt(masked, lineStarts, offset, value.length, 'ideaGlobalVariable', 48);
+    if (token !== null) target.push(token);
+  }
+}
+
 /**
  * Lightweight semantic hints for constructs TypeScript's public classification
  * API does not expose: imports, locals, method calls, properties and returns.
@@ -1194,6 +1496,7 @@ export function collectIdeaLightHeuristicSemanticTokens(text: string, languageId
   addJsxComponentTags(tokens, masked, lineStarts);
   addDecoratorNames(tokens, masked, lineStarts);
   addReturnTypeQualifiedMembers(tokens, masked, lineStarts);
+  addTypeScriptTypeReferences(tokens, masked, lineStarts, languageId.toLowerCase());
   addTypedLanguageMemberTokens(tokens, masked, lineStarts);
   addClassFieldTokens(tokens, masked, lineStarts);
 
@@ -1275,6 +1578,7 @@ export function collectIdeaLightHeuristicSemanticTokens(text: string, languageId
     if (token !== null) tokens.push(token);
   }
 
+  const scriptLanguage = isScriptLanguage(languageId);
   for (const match of masked.matchAll(/\b([A-Za-z_$][\w$]*)\s*\(/gu)) {
     const value = match[1] ?? '';
     if (value === '' || RESERVED_WORDS.has(value)) continue;
@@ -1288,16 +1592,29 @@ export function collectIdeaLightHeuristicSemanticTokens(text: string, languageId
     ) {
       continue;
     }
-    const token = semanticTokenAt(masked, lineStarts, offset, value.length, 'ideaMethod', 45);
+    const openParenIndex = (match.index ?? 0) + match[0].lastIndexOf('(');
+    const scriptFunction = scriptLanguage && !isScriptMethodDeclaration(masked, offset, openParenIndex);
+    const token = semanticTokenAt(
+      masked,
+      lineStarts,
+      offset,
+      value.length,
+      scriptFunction ? 'ideaFunction' : 'ideaMethod',
+      scriptFunction ? 82 : 45,
+    );
     if (token !== null) tokens.push(token);
   }
 
-  for (const match of masked.matchAll(/\breturn\s+([A-Za-z_$][\w$]*)/gu)) {
-    const value = match[1] ?? '';
-    if (value === '' || RESERVED_WORDS.has(value)) continue;
-    const offset = (match.index ?? 0) + match[0].lastIndexOf(value);
-    const token = semanticTokenAt(masked, lineStarts, offset, value.length, 'ideaVariable', 35);
-    if (token !== null) tokens.push(token);
+  if (!scriptLanguage) {
+    for (const match of masked.matchAll(/\breturn\s+([A-Za-z_$][\w$]*)/gu)) {
+      const value = match[1] ?? '';
+      if (value === '' || RESERVED_WORDS.has(value)) continue;
+      const offset = (match.index ?? 0) + match[0].lastIndexOf(value);
+      const token = semanticTokenAt(masked, lineStarts, offset, value.length, 'ideaVariable', 35);
+      if (token !== null) tokens.push(token);
+    }
+  } else {
+    addScriptSemanticReferenceTokens(tokens, masked, lineStarts);
   }
   return tokens;
 }
@@ -1399,6 +1716,8 @@ export function ideaLightSemanticTokenStyle(
     case 'ideaModule':
     case 'ideaParameter':
       return { foreground: `#${colors.class}` };
+    case 'ideaTypeReference':
+      return { foreground: `#${colors.typeReference}` };
     case 'ideaTypeParameter':
       return { foreground: `#${colors.typeParameter}` };
     case 'ideaFunction':
@@ -1412,7 +1731,7 @@ export function ideaLightSemanticTokenStyle(
     case 'ideaGlobalVariable':
       return { foreground: `#${colors.globalVariable}`, fontStyle: 'italic' };
     case 'ideaConstant':
-      return { foreground: `#${colors.constant}` };
+      return { foreground: `#${colors.constant}`, fontStyle: 'italic' };
     case 'ideaJsxComponent':
       return { foreground: `#${colors.jsxComponent}` };
     case 'ideaAnnotation':
