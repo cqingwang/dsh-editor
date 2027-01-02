@@ -159,6 +159,7 @@ test('Git metadata churn does not revoke watcher-verified search content', async
   const freshHost = await import(new URL(`../lib/index.js?text-watcher-git=${Date.now()}`, import.meta.url));
   let fireWatcher = null;
   const watcher = new freshHost.WorkspaceWatcher(root, () => {}, {
+    platform: 'darwin',
     watchImpl(_path, options, callback) {
       if (options?.recursive === true) fireWatcher = callback;
       return { close() {}, on() {} };

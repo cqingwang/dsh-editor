@@ -11,86 +11,97 @@
 
 | 行号 | 日期 | 主题 | 关键词 |
 | --- | --- | --- | --- |
-| 95 | 2027-01-02 | Project 多选拖拽、底部共享通知栏与活动条宽度收紧 | projectTreePointerPreservesMultiSelection、ProjectNoticeBar、moveNotice、setDragImage、共享通知条、aria-valuenow、活动条 30px、symbol 9 |
-| 103 | 2027-01-02 | Project 内部拖拽目录缺少目标反馈且整行影子遮住落点线 | internalDropPath、setDragImage、data-dsh-tree-entry-icon、data-dsh-project-file-drop-line、stopPropagation、dragOver、dropEffect、落点线 |
-| 112 | 2027-01-02 | Project 文件图标按 IDEA 图标集对齐且树行字号保持比代码小一号 | IdeaFileIcon、idea-file-icon-model、EntryIcon、vcs/ignore_file、markdown、rustBuild、cargo、TypeScriptFile、treeRow、EDITOR_FONT_SIZE_SCALE.body、13px |
-| 121 | 2026-12-31 | Editor/Project/Commit 对齐 macOS IDEA（JetBrains Light）的字体与配色，并把 TS/JS 着色扩展到全部语言 | IDEA_LIGHT_EDITOR_CHROME、treeText、ignoredText、tree-selection、005ad9、gutter-fill、反引号插值、IDEA_SEMANTIC_LANGUAGE_EXCLUDES、getLanguages、全语言语义着色、模板插值、inlay hints、全局函数 italic |
-| 179 | 2026-12-30 | Project 拖入系统文件时宿主附件蒙层导致整页模糊 | DropOverlay、createDocumentPortal、div[data-document-portal]、display: contents、body、backdrop-filter: blur(10px) |
-| 205 | 2026-12-28 | DSH 0.4.0-rc.1 兼容修复 | Workspace.path、engines.dsh、package-lock.json、workspaceRootForRequest、environments.mainDirectory、path |
-| 227 | 2026-12-01 | Terminal copy/paste/⌘K are stolen by the host and differ between dock/editor | dsh-app://、http(s)://、navigator.clipboard、TerminalPanel、TerminalScreen、shortcuts |
-| 266 | 2026-12-01 | 聊天输入框随长对话滚动移动到内容中间 | [data-composer-seat]、[data-conversation-scroll]、overflow: hidden、.kiGsTW_viewArea、null、overflow-y: auto |
-| 297 | 2026-11-25 | 纯空白查询/替换历史项仍显示为空白菜单行 | Empty query、Empty replacement、aria-label、searchHistoryMenuLabel、Whitespace |
-| 313 | 2026-11-25 | 空查询/空替换历史项渲染为空白菜单行 | aria-label、label: value、searchHistoryMenuLabel(value, kind, t)、Empty query、Empty replacement |
-| 329 | 2026-11-25 | Project speed search 文件命中后焦点错误留在 tree | onOpen、onOpenEditSource、focusEditorOnNextFrame、read、README.md、document.activeElement |
-| 350 | 2026-11-25 | Project speed search 切换视图丢失搜索前 selection | util.ts、read、README.md、.idea/vcs.xml、searchReturnSelectionRef、filteredViewSelection |
-| 373 | 2026-11-25 | Commit Graph hover 改写 aria-selected 且 scope 切换可能覆盖 cursor | aria-selected、CommitLog、selected、CommitGraphRow、active、hovered |
-| 395 | 2026-11-25 | Changes 多选 Show Diff 只打开当前行 | selectedChange、1/1、CommitPanel、onShowDiff(selectedChange)、chosenChangeList、navigationEntries |
-| 416 | 2026-11-25 | 混合 tracked/unversioned Rollback 确认文案隐藏删除后果 | rollbackDialogConfirmKey、src/util.ts、src/new-feature.ts、rollbackConfirm、all、editor.rollbackMixedUnversionedConfirm |
-| 437 | 2026-11-25 | Rollback Show Diff 文件导航忽略目录分组顺序 | src/util.ts、.idea/vcs.xml、1/4、3/4、rollbackNavigationEntries、entries.map(...) |
-| 458 | 2026-11-25 | Rollback 目录分组偏好只在单次 Show Diff 会话内保留 | Group by directory、groupByDirectory、confirmRollback、initial.groupByDirectory、false、readRollbackDialogGroupByDirectory |
-| 481 | 2026-11-25 | Rollback Diff 窄宽度工具栏挤掉差异计数和关闭按钮 | Include in rollback、scrollWidth=389、clientWidth=311、1/1、Close Diff Editor、overflow:hidden |
-| 502 | 2026-11-25 | Persisted Commit Graph scope 失效后进入不可恢复错误态 | loadGraph、requestCommitGraphWithScopeFallback、unknown branch、bad revision、bad object、graphScopeBranchReset |
-| 531 | 2026-11-25 | Rollback 对话框缺少目录分组且分组后键盘顺序错位 | src/util.ts、.idea/vcs.xml、src/new-feature.ts、selectRow、entries.map(...)、rollbackDialogDisplayRows |
-| 555 | 2026-11-25 | Search Everywhere 单独切换 Preserve case 不持久化 | writeSearchOptions(searchEverywhere)、preserveCase、dsh-editor.search.options.v1、preserveCase:false |
-| 571 | 2026-11-25 | Project 过滤视图 speed search 污染隐藏的真实树展开状态 | util、src、onRevealPath、revealInProjectTree、setExpanded、src/util.ts |
-| 586 | 2026-11-25 | Persisted commit scope 仍被标成 tag scope | at、branch |
-| 600 | 2026-11-25 | Commit Log 搜索退出后 Graph 模式未恢复 | graphModeBeforeSearchRef、onLoadGraph、tests/commit-log-full-history-search.test.mjs、baseline |
-| 613 | 2026-11-25 | Commit Log 搜索与 author filter 被 Git OR 合并 | baseline、Demo、baseline: add demo application、gitLogSearch、--author=、--author |
-| 627 | 2026-11-25 | Project speed search 跨视图切换残留旧查询 | No matches、projectView、filteredView、app、vcs.xml、workspace.xml |
-| 643 | 2026-11-25 | Search Everywhere Replace 入口不可达与成功替换后焦点丢失 | withReplace、SearchEverywhere、openSearchEverywhere、false、Replace、searchEverywhereReplaceToggleState |
-| 667 | 2026-11-25 | Changes 跨 staged/unstaged 的 Shift+Arrow 范围选择丢失 | onChangesKeyDown、chooseGroup、selectedChanges、changeSelectionAnchorRef、nextChangeFileRowIndex、components/ui/index.tsx |
-| 691 | 2026-11-25 | Replace partial-success 错误被自动重跑清空 | error、error: null、FindToolState、replacePartialFailureMessage、replacePartialFailure=true、index |
-| 710 | 2026-11-25 | Project 过滤视图 Select Opened File 污染树展开状态 | src、revealInProjectTree、callFs、setExpanded、revealProjectRow、setSelectedPath |
-| 728 | 2026-11-25 | Commit Log 全历史搜索退出后选中行不可见 | aria-selected、scrollTop=0、ref、scrollIntoView、commit-log-view-model、revealCommitLogSelection |
-| 744 | 2026-11-25 | Rollback 对话框捕获层吞掉行导航键 | End、ArrowDown、Shift+ArrowUp、keydown、stopPropagation()、rollbackDialogRowOwnsKey |
-| 763 | 2026-11-25 | Terminal tab 激活刷新 cwd | cd、activateTerminalTab、setActiveId、terminalCwdRefreshDue、refreshTerminalCwdIfStale、activateTerminalTab(terminal) |
-| 778 | 2026-11-25 | Rollback 对话框多行 inclusion 批量切换 | selectRow、selectedIndex、commitSelectionAfterClick、selectedRowKeys、rollbackDialogToggleInclusion、aria-selected |
-| 795 | 2026-11-25 | Rollback Show Diff 恢复滚动位置 | showDiff、scrollTop、RollbackDialogResult.showDiff、RollbackDialogInitial、RollbackDiffSession、list.scrollTop |
-| 811 | 2026-11-25 | Terminal 无 OSC 7 的 Host cwd fallback | TerminalHub、/api/dsh-editor/terminal、cd、TerminalSession、meta.cwd、terminalProcessCwd(pid) |
-| 833 | 2026-11-25 | Replace partial-success 后结果行失效 | replaceFailureState、replaceFailureSettlement、replaceCommitTrackerHasChanges、searchEverywherePartialReplaceState、textMatches、textRevision |
-| 851 | 2026-11-25 | Rollback Show Diff 的 Include in rollback 往返 | use-rollback-diff-session、Include in rollback、RollbackDialogResult.showDiff、selectedEntries、deleteAdded、confirmRollback |
-| 878 | 2026-11-25 | Rollback Show Diff 恢复当前行 | confirmRollback、selectedIndex、selectRow(0, false)、rollbackDialogInitialIndex、group:path、RollbackDiffSession |
-| 896 | 2026-11-25 | Rollback band 文案与 Show Diff 导航范围 | rollbackDialogGroupForChange、rollbackDialogConfirmKey、src/util.ts、Staged + working tree、1/4、all=true |
-| 923 | 2026-11-25 | 搜索索引测试只断言持久不变量 | truncated、skippedStats |
-| 937 | 2026-11-25 | Commit Log 文本过滤改为全历史搜索 | gitLogSearch、commits、--grep、useCommitLogSearch、tests/git-log-search-full-history.test.mjs、tests/commit-log-full-history-search.test.mjs |
-| 957 | 2026-11-25 | Rollback 对话框的 added-file 删除选项 | gitRollback、all、Delete local copies of added files、RollbackDialogEntry、added、deleteAdded |
-| 982 | 2026-11-25 | Commit 工具栏 Rollback 同时处理暂存与工作区 | gitRollback、onRollbackSelected、staged、all、git restore --staged、git checkout -- |
-| 1006 | 2026-11-25 | Rollback 对话框的 band 身份与 ARIA 选择语义 | aria-selected、path、selectRow、rollbackDialogEntryKey、group:path、tabIndex |
-| 1026 | 2026-11-25 | Commit Log 过滤后显式 Load More | No matches、onScroll、commitLogLoadMorePlacement、Load more、logLoading、needle-old |
-| 1046 | 2026-11-25 | Terminal 关闭/重开保留手动标题 | Reopen Closed Terminal、rename、shell/cwd/title、TerminalRestoreEntry、readClosedTerminals、manualTitle |
-| 1065 | 2026-11-25 | Replace partial-success 的 dirty Undo 与索引失效 | hostChanged、dirtyUndo、committedReplaceOperation、ReplaceCommitTracker、editor-workspace.tsx |
-| 1086 | 2026-11-25 | Terminal 快照重放与手动标题往返 | cd src、cwd、snapshot、TerminalScreen、manualTitle、describe() |
-| 1107 | 2026-11-25 | Select Opened File 的 Project 焦点 | Select Opened File、tabIndex、revealInProjectTree、[data-dsh-project-tree]、aria-activedescendant、src/app.ts |
-| 1124 | 2026-11-25 | Changes 过滤视图下的 Rollback 焦点与顺序 | app、src/app.ts、No matches、src/util.ts、changeSequenceOf、focusSurfaceWhenReady |
-| 1139 | 2026-11-25 | Rollback 跨暂存/工作区身份跟随 | staged:、unstaged:、reconcileChangeSelectionModel、src/app.ts、unstaged:src/app.ts、staged:src/app.ts |
-| 1156 | 2026-11-25 | Rollback 后 Changes 行焦点与隐藏行展开 | CommitPanel、changeRowRefs、group.id、changeRowRefs.current.get(next.primary)、changeKey、revealChangeRowRef |
-| 1173 | 2026-11-25 | Rollback 后 Changes 最近存活行 | editor-workspace.tsx、changeSelectionKey、reconcileChangeSelectionModel、scripts/build-client.mjs、uiExports、ReferenceError |
-| 1194 | 2026-11-25 | Commit Log 分页恢复 | logExhausted、commits、commit-log-selection-restore.ts、loadMore、commit-log-view-preferences.ts、d5ee0a7 |
-| 1209 | 2026-11-25 | Commit Log reload 选择与键盘入口 | aria-selected=false、selectedCommit、logSelectedCommits、CommitLog、hidden、commit-log-view-preferences.ts |
-| 1224 | 2026-11-25 | Diff 文件导航快捷键对齐 IDEA | Control+Shift+Left/Right、navigationPosition、walkHunk、app.ts、Control+Shift+Right、util.ts |
-| 1239 | 2026-11-25 | Rollback 逐文件选择与键盘语义 | stopPropagation()、selectedIndex、tabIndex=-1、decision.entries、Commit: util.ts、src/util.ts |
-| 1258 | 2026-11-25 | Commit 默认勾选策略 | loadGit、new Set(changes.map(...))、Select all changes by default、No files selected |
-| 1271 | 2026-11-25 | Diff 专注布局 | components/editor/use-diff-focus-layout.ts、Focus Diff、Focus Diff / Exit Focus Diff、tests/commit-diff-focus-layout.test.mjs |
-| 1286 | 2026-11-25 | Commit Rollback 文件列表确认对话框 | window.confirm、components/commit/rollback-confirmation.ts、alertdialog、editor-workspace.tsx、Commit: app.ts |
-| 1304 | 2026-11-25 | Diff 工具栏状态语义与 macOS 搜索快路径 | Show unchanged regions、1 differences、editor-workspace.tsx、active、-Z、historyDepth |
-| 1327 | 2026-11-22 | Search Everywhere 分栏与文本命中定位 | EditorSplitDivider、matchLength、column + matchLength、endLine/endColumn、revealLineInCenter |
-| 1343 | 2026-11-22 | 大文件预览与索引重进 | read、readPreview、tests/search-preview-large-file-window.test.mjs |
-| 1358 | 2026-11-22 | All 页负预览回退与 Find 浮动分栏 | registerDataSetObserver |
-| 1371 | — | 1. 项目定位 | — |
-| 1378 | — | 2. 源码与构建边界 | src/client、lib/client.js、.tsx、.ts、scripts/build-client.mjs、any |
-| 1391 | — | 3. 单一职责与复用 | — |
-| 1401 | — | 4. 交互与可访问性 | BODY、aria-pressed、aria-expanded、aria-activedescendant |
-| 1416 | — | 5. 布局与视觉规范 | — |
-| 1427 | — | 6. Project | Open Files、All Changed Files、.git、Select Opened File |
-| 1445 | — | 7. 搜索与替换 | .git、.hg、.svn、.gitignore、.gitattributes、.gitmodules |
-| 1620 | — | 8. Commit 与 Git | aria-activedescendant |
-| 1638 | — | 9. Terminal | — |
-| 1657 | — | 10. Editor 与持久化 | currentTerminalScope()、workspaceId |
-| 1672 | — | 11. 异步与并发 | Promise.all |
-| 1682 | — | 12. Build、Test 与 Package | roundNN、pathScanComplete、directoryScanComplete、contentScanVerified、engines.dsh、peerDependencies |
-| 1724 | — | 13. 运行态验证 | 3081、DSH_HOME、node_modules/dsh-editor、link: |
-| 1735 | — | 14. 已知环境问题 | manifest.webmanifest 401、dsh-rea duplicate factory |
-| 1745 | — | 15. 修改检查表 | — |
+| 96 | 2027-01-02 | Linux 递归文件监视在批量删除时占满主机事件循环 | recursive_watch、#forget、inotify、NATIVE_RECURSIVE_WATCH_PLATFORMS、platform、MAX_WATCHED_DIRECTORIES、WorkspaceWatcher、host 假死 |
+| 106 | 2027-01-02 | Project 多选拖拽、底部共享通知栏与活动条宽度收紧 | projectTreePointerPreservesMultiSelection、ProjectNoticeBar、moveNotice、setDragImage、共享通知条、aria-valuenow、活动条 30px、symbol 9 |
+| 114 | 2027-01-02 | Project 内部拖拽目录缺少目标反馈且整行影子遮住落点线 | internalDropPath、setDragImage、data-dsh-tree-entry-icon、data-dsh-project-file-drop-line、stopPropagation、dragOver、dropEffect、落点线 |
+| 123 | 2027-01-02 | Project 文件图标按 IDEA 图标集对齐且树行字号保持比代码小一号 | IdeaFileIcon、idea-file-icon-model、EntryIcon、vcs/ignore_file、markdown、rustBuild、cargo、TypeScriptFile、treeRow、EDITOR_FONT_SIZE_SCALE.body、13px |
+| 132 | 2026-12-31 | Editor/Project/Commit 对齐 macOS IDEA（JetBrains Light）的字体与配色，并把 TS/JS 着色扩展到全部语言 | IDEA_LIGHT_EDITOR_CHROME、treeText、ignoredText、tree-selection、005ad9、gutter-fill、反引号插值、IDEA_SEMANTIC_LANGUAGE_EXCLUDES、getLanguages、全语言语义着色、模板插值、inlay hints、全局函数 italic |
+| 190 | 2026-12-30 | Project 拖入系统文件时宿主附件蒙层导致整页模糊 | DropOverlay、createDocumentPortal、div[data-document-portal]、display: contents、body、backdrop-filter: blur(10px) |
+| 216 | 2026-12-28 | DSH 0.4.0-rc.1 兼容修复 | Workspace.path、engines.dsh、package-lock.json、workspaceRootForRequest、environments.mainDirectory、path |
+| 238 | 2026-12-01 | Terminal copy/paste/⌘K are stolen by the host and differ between dock/editor | dsh-app://、http(s)://、navigator.clipboard、TerminalPanel、TerminalScreen、shortcuts |
+| 277 | 2026-12-01 | 聊天输入框随长对话滚动移动到内容中间 | [data-composer-seat]、[data-conversation-scroll]、overflow: hidden、.kiGsTW_viewArea、null、overflow-y: auto |
+| 308 | 2026-11-25 | 纯空白查询/替换历史项仍显示为空白菜单行 | Empty query、Empty replacement、aria-label、searchHistoryMenuLabel、Whitespace |
+| 324 | 2026-11-25 | 空查询/空替换历史项渲染为空白菜单行 | aria-label、label: value、searchHistoryMenuLabel(value, kind, t)、Empty query、Empty replacement |
+| 340 | 2026-11-25 | Project speed search 文件命中后焦点错误留在 tree | onOpen、onOpenEditSource、focusEditorOnNextFrame、read、README.md、document.activeElement |
+| 361 | 2026-11-25 | Project speed search 切换视图丢失搜索前 selection | util.ts、read、README.md、.idea/vcs.xml、searchReturnSelectionRef、filteredViewSelection |
+| 384 | 2026-11-25 | Commit Graph hover 改写 aria-selected 且 scope 切换可能覆盖 cursor | aria-selected、CommitLog、selected、CommitGraphRow、active、hovered |
+| 406 | 2026-11-25 | Changes 多选 Show Diff 只打开当前行 | selectedChange、1/1、CommitPanel、onShowDiff(selectedChange)、chosenChangeList、navigationEntries |
+| 427 | 2026-11-25 | 混合 tracked/unversioned Rollback 确认文案隐藏删除后果 | rollbackDialogConfirmKey、src/util.ts、src/new-feature.ts、rollbackConfirm、all、editor.rollbackMixedUnversionedConfirm |
+| 448 | 2026-11-25 | Rollback Show Diff 文件导航忽略目录分组顺序 | src/util.ts、.idea/vcs.xml、1/4、3/4、rollbackNavigationEntries、entries.map(...) |
+| 469 | 2026-11-25 | Rollback 目录分组偏好只在单次 Show Diff 会话内保留 | Group by directory、groupByDirectory、confirmRollback、initial.groupByDirectory、false、readRollbackDialogGroupByDirectory |
+| 492 | 2026-11-25 | Rollback Diff 窄宽度工具栏挤掉差异计数和关闭按钮 | Include in rollback、scrollWidth=389、clientWidth=311、1/1、Close Diff Editor、overflow:hidden |
+| 513 | 2026-11-25 | Persisted Commit Graph scope 失效后进入不可恢复错误态 | loadGraph、requestCommitGraphWithScopeFallback、unknown branch、bad revision、bad object、graphScopeBranchReset |
+| 542 | 2026-11-25 | Rollback 对话框缺少目录分组且分组后键盘顺序错位 | src/util.ts、.idea/vcs.xml、src/new-feature.ts、selectRow、entries.map(...)、rollbackDialogDisplayRows |
+| 566 | 2026-11-25 | Search Everywhere 单独切换 Preserve case 不持久化 | writeSearchOptions(searchEverywhere)、preserveCase、dsh-editor.search.options.v1、preserveCase:false |
+| 582 | 2026-11-25 | Project 过滤视图 speed search 污染隐藏的真实树展开状态 | util、src、onRevealPath、revealInProjectTree、setExpanded、src/util.ts |
+| 597 | 2026-11-25 | Persisted commit scope 仍被标成 tag scope | at、branch |
+| 611 | 2026-11-25 | Commit Log 搜索退出后 Graph 模式未恢复 | graphModeBeforeSearchRef、onLoadGraph、tests/commit-log-full-history-search.test.mjs、baseline |
+| 624 | 2026-11-25 | Commit Log 搜索与 author filter 被 Git OR 合并 | baseline、Demo、baseline: add demo application、gitLogSearch、--author=、--author |
+| 638 | 2026-11-25 | Project speed search 跨视图切换残留旧查询 | No matches、projectView、filteredView、app、vcs.xml、workspace.xml |
+| 654 | 2026-11-25 | Search Everywhere Replace 入口不可达与成功替换后焦点丢失 | withReplace、SearchEverywhere、openSearchEverywhere、false、Replace、searchEverywhereReplaceToggleState |
+| 678 | 2026-11-25 | Changes 跨 staged/unstaged 的 Shift+Arrow 范围选择丢失 | onChangesKeyDown、chooseGroup、selectedChanges、changeSelectionAnchorRef、nextChangeFileRowIndex、components/ui/index.tsx |
+| 702 | 2026-11-25 | Replace partial-success 错误被自动重跑清空 | error、error: null、FindToolState、replacePartialFailureMessage、replacePartialFailure=true、index |
+| 721 | 2026-11-25 | Project 过滤视图 Select Opened File 污染树展开状态 | src、revealInProjectTree、callFs、setExpanded、revealProjectRow、setSelectedPath |
+| 739 | 2026-11-25 | Commit Log 全历史搜索退出后选中行不可见 | aria-selected、scrollTop=0、ref、scrollIntoView、commit-log-view-model、revealCommitLogSelection |
+| 755 | 2026-11-25 | Rollback 对话框捕获层吞掉行导航键 | End、ArrowDown、Shift+ArrowUp、keydown、stopPropagation()、rollbackDialogRowOwnsKey |
+| 774 | 2026-11-25 | Terminal tab 激活刷新 cwd | cd、activateTerminalTab、setActiveId、terminalCwdRefreshDue、refreshTerminalCwdIfStale、activateTerminalTab(terminal) |
+| 789 | 2026-11-25 | Rollback 对话框多行 inclusion 批量切换 | selectRow、selectedIndex、commitSelectionAfterClick、selectedRowKeys、rollbackDialogToggleInclusion、aria-selected |
+| 806 | 2026-11-25 | Rollback Show Diff 恢复滚动位置 | showDiff、scrollTop、RollbackDialogResult.showDiff、RollbackDialogInitial、RollbackDiffSession、list.scrollTop |
+| 822 | 2026-11-25 | Terminal 无 OSC 7 的 Host cwd fallback | TerminalHub、/api/dsh-editor/terminal、cd、TerminalSession、meta.cwd、terminalProcessCwd(pid) |
+| 844 | 2026-11-25 | Replace partial-success 后结果行失效 | replaceFailureState、replaceFailureSettlement、replaceCommitTrackerHasChanges、searchEverywherePartialReplaceState、textMatches、textRevision |
+| 862 | 2026-11-25 | Rollback Show Diff 的 Include in rollback 往返 | use-rollback-diff-session、Include in rollback、RollbackDialogResult.showDiff、selectedEntries、deleteAdded、confirmRollback |
+| 889 | 2026-11-25 | Rollback Show Diff 恢复当前行 | confirmRollback、selectedIndex、selectRow(0, false)、rollbackDialogInitialIndex、group:path、RollbackDiffSession |
+| 907 | 2026-11-25 | Rollback band 文案与 Show Diff 导航范围 | rollbackDialogGroupForChange、rollbackDialogConfirmKey、src/util.ts、Staged + working tree、1/4、all=true |
+| 934 | 2026-11-25 | 搜索索引测试只断言持久不变量 | truncated、skippedStats |
+| 948 | 2026-11-25 | Commit Log 文本过滤改为全历史搜索 | gitLogSearch、commits、--grep、useCommitLogSearch、tests/git-log-search-full-history.test.mjs、tests/commit-log-full-history-search.test.mjs |
+| 968 | 2026-11-25 | Rollback 对话框的 added-file 删除选项 | gitRollback、all、Delete local copies of added files、RollbackDialogEntry、added、deleteAdded |
+| 993 | 2026-11-25 | Commit 工具栏 Rollback 同时处理暂存与工作区 | gitRollback、onRollbackSelected、staged、all、git restore --staged、git checkout -- |
+| 1017 | 2026-11-25 | Rollback 对话框的 band 身份与 ARIA 选择语义 | aria-selected、path、selectRow、rollbackDialogEntryKey、group:path、tabIndex |
+| 1037 | 2026-11-25 | Commit Log 过滤后显式 Load More | No matches、onScroll、commitLogLoadMorePlacement、Load more、logLoading、needle-old |
+| 1057 | 2026-11-25 | Terminal 关闭/重开保留手动标题 | Reopen Closed Terminal、rename、shell/cwd/title、TerminalRestoreEntry、readClosedTerminals、manualTitle |
+| 1076 | 2026-11-25 | Replace partial-success 的 dirty Undo 与索引失效 | hostChanged、dirtyUndo、committedReplaceOperation、ReplaceCommitTracker、editor-workspace.tsx |
+| 1097 | 2026-11-25 | Terminal 快照重放与手动标题往返 | cd src、cwd、snapshot、TerminalScreen、manualTitle、describe() |
+| 1118 | 2026-11-25 | Select Opened File 的 Project 焦点 | Select Opened File、tabIndex、revealInProjectTree、[data-dsh-project-tree]、aria-activedescendant、src/app.ts |
+| 1135 | 2026-11-25 | Changes 过滤视图下的 Rollback 焦点与顺序 | app、src/app.ts、No matches、src/util.ts、changeSequenceOf、focusSurfaceWhenReady |
+| 1150 | 2026-11-25 | Rollback 跨暂存/工作区身份跟随 | staged:、unstaged:、reconcileChangeSelectionModel、src/app.ts、unstaged:src/app.ts、staged:src/app.ts |
+| 1167 | 2026-11-25 | Rollback 后 Changes 行焦点与隐藏行展开 | CommitPanel、changeRowRefs、group.id、changeRowRefs.current.get(next.primary)、changeKey、revealChangeRowRef |
+| 1184 | 2026-11-25 | Rollback 后 Changes 最近存活行 | editor-workspace.tsx、changeSelectionKey、reconcileChangeSelectionModel、scripts/build-client.mjs、uiExports、ReferenceError |
+| 1205 | 2026-11-25 | Commit Log 分页恢复 | logExhausted、commits、commit-log-selection-restore.ts、loadMore、commit-log-view-preferences.ts、d5ee0a7 |
+| 1220 | 2026-11-25 | Commit Log reload 选择与键盘入口 | aria-selected=false、selectedCommit、logSelectedCommits、CommitLog、hidden、commit-log-view-preferences.ts |
+| 1235 | 2026-11-25 | Diff 文件导航快捷键对齐 IDEA | Control+Shift+Left/Right、navigationPosition、walkHunk、app.ts、Control+Shift+Right、util.ts |
+| 1250 | 2026-11-25 | Rollback 逐文件选择与键盘语义 | stopPropagation()、selectedIndex、tabIndex=-1、decision.entries、Commit: util.ts、src/util.ts |
+| 1269 | 2026-11-25 | Commit 默认勾选策略 | loadGit、new Set(changes.map(...))、Select all changes by default、No files selected |
+| 1282 | 2026-11-25 | Diff 专注布局 | components/editor/use-diff-focus-layout.ts、Focus Diff、Focus Diff / Exit Focus Diff、tests/commit-diff-focus-layout.test.mjs |
+| 1297 | 2026-11-25 | Commit Rollback 文件列表确认对话框 | window.confirm、components/commit/rollback-confirmation.ts、alertdialog、editor-workspace.tsx、Commit: app.ts |
+| 1315 | 2026-11-25 | Diff 工具栏状态语义与 macOS 搜索快路径 | Show unchanged regions、1 differences、editor-workspace.tsx、active、-Z、historyDepth |
+| 1338 | 2026-11-22 | Search Everywhere 分栏与文本命中定位 | EditorSplitDivider、matchLength、column + matchLength、endLine/endColumn、revealLineInCenter |
+| 1354 | 2026-11-22 | 大文件预览与索引重进 | read、readPreview、tests/search-preview-large-file-window.test.mjs |
+| 1369 | 2026-11-22 | All 页负预览回退与 Find 浮动分栏 | registerDataSetObserver |
+| 1382 | — | 1. 项目定位 | — |
+| 1389 | — | 2. 源码与构建边界 | src/client、lib/client.js、.tsx、.ts、scripts/build-client.mjs、any |
+| 1402 | — | 3. 单一职责与复用 | — |
+| 1412 | — | 4. 交互与可访问性 | BODY、aria-pressed、aria-expanded、aria-activedescendant |
+| 1427 | — | 5. 布局与视觉规范 | — |
+| 1438 | — | 6. Project | Open Files、All Changed Files、.git、Select Opened File |
+| 1456 | — | 7. 搜索与替换 | .git、.hg、.svn、.gitignore、.gitattributes、.gitmodules |
+| 1631 | — | 8. Commit 与 Git | aria-activedescendant |
+| 1649 | — | 9. Terminal | — |
+| 1668 | — | 10. Editor 与持久化 | currentTerminalScope()、workspaceId |
+| 1683 | — | 11. 异步与并发 | Promise.all |
+| 1693 | — | 12. Build、Test 与 Package | roundNN、pathScanComplete、directoryScanComplete、contentScanVerified、engines.dsh、peerDependencies |
+| 1735 | — | 13. 运行态验证 | 3081、DSH_HOME、node_modules/dsh-editor、link: |
+| 1746 | — | 14. 已知环境问题 | manifest.webmanifest 401、dsh-rea duplicate factory |
+| 1756 | — | 15. 修改检查表 | — |
+
+## 2027-01-02：Linux 递归文件监视在批量删除时占满主机事件循环
+
+- 作用域/触发：Project 树 SSE 的 `WorkspaceWatcher`（`lib/index.js`）；Linux 主机 `chan@192.168.2.2` 的 `dsh.service` 在 workspace `/mnt/fs/project/pdocr`（339,099 条路径、10,829 个目录/链接 watch）中遇到 `.rocm_accept/res/passing/crop_done` 一次清理约 5 万文件。
+- 现象：`systemctl` 仍是 `active (running)`、3080 仍在 LISTEN，但 HTTP 请求 0 字节超时 10 秒以上，`/proc/<pid>/stat` 的 utime 每 3 秒 +302 ticks（单核 100%），约 11 分钟后自行恢复（12:38–12:49 UTC；journal 记录该次运行共消耗 13min39s CPU）。
+- 根因：Node 24 在 Linux 用 JS 模拟 `fs.watch({ recursive: true })`（`node:internal/fs/recursive_watch`）：每个目录一个 inotify watch + 全树 `#entries` SafeSet；`#forget()` 对每个消失的文件遍历整张表做 `startsWith(file + sep)`。Node inspector 暂停栈：`#forget@146 <- #onEntryEvent@290 <- #onFolderEvent@278 <- FSWatcher._handle.onchange@281`（`this.#rootPath=/mnt/fs/project/pdocr`，`#entries.size=339099`，`#watchers.size=10829`）。批量删除退化为 O(N²) 并占满事件循环；DSH web 与插件同进程，于是整个主机 HTTP 假死。
+- 修复：`WorkspaceWatcher` 增加 `platform`（默认 `process.platform`）与 `NATIVE_RECURSIVE_WATCH_PLATFORMS = new Set(['darwin', 'win32'])`；`watchRecursive()` 只在原生递归平台（macOS FSEvents / Windows ReadDirectoryChangesW）使用单句柄递归 watch，Linux 改走已有的有界 per-directory watcher（`MAX_WATCHED_DIRECTORIES = 256`）+ 8 秒 git signature 轮询。
+- 回归：`node --test tests/project-watcher-prefers-one-recursive-handle-over-per-directory-handles.test.mjs`（新增 Linux 平台用例）；`npm test` 3995/3995；`node --check lib/index.js`；远端部署后实测同一 `/mnt/fs/project/pdocr`：`recursiveWatcher=null`、watchedDirs=256、inotify watch 从 10,838 降到 267、计时器延迟 1ms；12,000 文件批量删除对照：旧递归模拟 maxTimerLag 1391ms，修复后 fallback 106ms。
+- 适用环境：Node 24 Linux（`internal/fs/recursive_watch` 的 JS 递归模拟）；macOS/Windows 行为不变。
+- 已排除方案：继续在 Linux 使用 Node 递归 watch（O(N²) 无参数可避）；调大 inotify 上限或升级 Node（改不了 JS 模拟的整表扫描）；只重启服务（下一次批量删除仍复发）。
 
 ## 2027-01-02：Project 多选拖拽、底部共享通知栏与活动条宽度收紧
 

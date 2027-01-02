@@ -27,6 +27,7 @@ test('recursive startup creates one watcher and close tears it down once', () =>
   };
   const events = [];
   const watcher = new WorkspaceWatcher('/workspace', (event) => events.push(event), {
+    platform: 'darwin',
     recursive: true,
     watchImpl: fakeWatch,
   });
@@ -49,6 +50,7 @@ test('recursive events report precise directories or request a bounded fallback 
   };
   const events = [];
   const watcher = new WorkspaceWatcher('/workspace', (event) => events.push(event), {
+    platform: 'darwin',
     recursive: true,
     watchImpl: fakeWatch,
   });
@@ -83,6 +85,7 @@ test('recursive events include loaded symlink aliases for internal target paths'
   };
   const events = [];
   const watcher = new WorkspaceWatcher(root, (event) => events.push(event), {
+    platform: 'darwin',
     recursive: true,
     watchImpl: fakeWatch,
   });
@@ -98,4 +101,31 @@ test('the fallback watcher count is small enough to close without freezing', () 
   assert.match(host, /const MAX_WATCHED_DIRECTORIES = \d+;/);
   const limit = Number(host.match(/const MAX_WATCHED_DIRECTORIES = (\d+);/)?.[1]);
   assert.ok(limit > 0 && limit <= 256, `fallback watcher cap should be <= 256, got ${limit}`);
+});
+
+test('Linux keeps the bounded per-directory watcher instead of Node recursive emulation', (t) => {
+  /* Node has no native recursive fs.watch on Linux: `node:internal/fs/recursive_watch`
+     opens one inotify watch per directory and keeps a Set of every path, then
+     walks that whole Set inside #forget() for each vanished file. A mass delete
+     in a large workspace (339k entries, 10.8k watches on the rocm host) turns
+     into O(N²) work and pins the DSH host event loop — the web service stops
+     answering HTTP while systemd still reports active (running). Only macOS and
+     Windows get the single native recursive handle. */
+  assert.match(host, /const NATIVE_RECURSIVE_WATCH_PLATFORMS = new Set\(\['darwin', 'win32'\]\);/);
+  const calls = [];
+  const events = [];
+  const watcher = new WorkspaceWatcher('/workspace', (event) => events.push(event), {
+    platform: 'linux',
+    watchImpl: (path, options) => {
+      calls.push({ path, options });
+      return { close() {}, on() {} };
+    },
+  });
+  t.after(() => watcher.close());
+  watcher.start();
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].path, '/workspace');
+  assert.notEqual(calls[0].options.recursive, true, 'Linux must not use Node JS recursive watch');
+  assert.equal(watcher.recursiveWatcher, null);
+  assert.equal(events[0]?.type, 'ready');
 });

@@ -17,6 +17,7 @@ test('recursive watcher ignores Git lock churn but keeps real index changes', as
   };
   const events = [];
   const watcher = new WorkspaceWatcher('/workspace', (event) => events.push(event), {
+    platform: 'darwin',
     recursive: true,
     watchImpl: fakeWatch,
   });

@@ -39,6 +39,7 @@ test('the persisted path index covers projects larger than the former 50,000-fil
 
   let fireWatcher = null;
   const watcher = new WorkspaceWatcher(root, () => {}, {
+    platform: 'darwin',
     watchImpl(_path, options, callback) {
       if (options?.recursive === true) fireWatcher = callback;
       return { close() {}, on() {} };

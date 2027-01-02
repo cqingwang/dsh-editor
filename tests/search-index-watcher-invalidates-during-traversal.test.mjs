@@ -83,6 +83,7 @@ test('a watcher event during traversal cannot mark the path scan complete', asyn
     root,
     () => {},
     {
+      platform: 'darwin',
       watchImpl(_path, options, callback) {
         if (options?.recursive === true) fireWatcher = callback;
         return fakeWatcher;
