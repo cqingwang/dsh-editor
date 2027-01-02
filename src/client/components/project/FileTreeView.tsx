@@ -294,14 +294,24 @@ function FileTreeView<Row extends FileTreeViewRow>({
               />
             )}
             {decoration?.iconClassName === undefined ? (
-              <EntryIcon
-                entry={row}
-                expanded={open}
-              />
+              <span
+                data-dsh-tree-entry-icon=''
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flex: 'none',
+                }}>
+                <EntryIcon
+                  entry={row}
+                  expanded={open}
+                />
+              </span>
             ) : (
               <span
                 className={decoration.iconClassName}
                 data-dsh-tree-icon-decoration=''
+                data-dsh-tree-entry-icon=''
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',

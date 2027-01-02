@@ -276,6 +276,7 @@ function ProjectPanel({
   /* IDEA highlights the tree when a dragged row would land on the root. */
   const [rootDropActive, setRootDropActive] = React.useState(false);
   const [externalDropPath, setExternalDropPath] = React.useState(null);
+  const [internalDropPath, setInternalDropPath] = React.useState<string | null>(null);
   const [toolbarDropActive, setToolbarDropActive] = React.useState(false);
   const [manualDrop, setManualDrop] = React.useState(null);
   const uploadExternalWorkspaceDrop = (event: React.DragEvent<HTMLElement>, targetDirectory: string): void => {
@@ -663,7 +664,7 @@ function ProjectPanel({
       : '';
     return {
       style: {
-        ...(externalDropPath === row.path
+        ...(externalDropPath === row.path || internalDropPath === row.path
           ? {
               position: 'relative',
             }
@@ -705,11 +706,14 @@ function ProjectPanel({
         event.dataTransfer?.setData(PROJECT_TREE_DRAG_MIME, text);
         event.dataTransfer?.setData('text/plain', text);
         event.dataTransfer.effectAllowed = 'move';
+        const dragImage = event.currentTarget.querySelector('[data-dsh-tree-entry-icon]');
+        if (dragImage instanceof Element) event.dataTransfer?.setDragImage(dragImage, 9, 9);
       },
       onDragEnd: () => {
         setManualDrop(null);
         setRootDropActive(false);
         setExternalDropPath(null);
+        setInternalDropPath(null);
       },
       onDragOver: (event) => {
         if (dataTransferIncludesFiles(event.dataTransfer)) {
@@ -719,6 +723,7 @@ function ProjectPanel({
           event.dataTransfer.dropEffect = 'copy';
           setManualDrop(null);
           setExternalDropPath(targetDirectory);
+          setInternalDropPath(null);
           return;
         }
         if (!dataTransferIncludesProjectTreePaths(event.dataTransfer)) return;
@@ -732,22 +737,33 @@ function ProjectPanel({
             path: row.path,
             edge,
           });
+          setInternalDropPath(null);
           return;
         }
-        if (!state.isDirectory) return;
+        if (!state.isDirectory) {
+          event.stopPropagation();
+          setInternalDropPath(null);
+          return;
+        }
         event.preventDefault();
+        event.stopPropagation();
         event.dataTransfer.dropEffect = 'move';
+        setRootDropActive(false);
+        setExternalDropPath(null);
+        setInternalDropPath(row.path);
       },
       onDragLeave: (event) => {
         if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
         if (manualDrop?.path === row.path) setManualDrop(null);
         if (externalDropPath !== null) setExternalDropPath(null);
+        if (internalDropPath !== null) setInternalDropPath(null);
       },
       onDrop: (event) => {
         if (dataTransferIncludesFiles(event.dataTransfer)) {
           event.preventDefault();
           event.stopPropagation();
           setExternalDropPath(null);
+          setInternalDropPath(null);
           const targetDirectory = projectExternalDropDirectory(row);
           const handles = captureDroppedWorkspaceHandles(event.dataTransfer);
           if (typeof onUpload === 'function') onUpload(handles, targetDirectory);
@@ -759,11 +775,13 @@ function ProjectPanel({
           const sources = readProjectTreeDragPaths(event.dataTransfer);
           const edge = manualDrop?.path === row.path ? manualDrop.edge : 'before';
           setManualDrop(null);
+          setInternalDropPath(null);
           if (sources.length > 0) onManualReorder(sources, row.path, edge);
           return;
         }
         if (!state.isDirectory) return;
         event.preventDefault();
+        setInternalDropPath(null);
         const sources = readProjectTreeDragPaths(event.dataTransfer);
         if (sources.length === 0 || sources.includes(row.path)) return;
         onDrop(sources, row.path);
@@ -885,7 +903,7 @@ function ProjectPanel({
             </span>
           </React.Fragment>
         ) : null}
-        {externalDropPath === row.path ? (
+        {externalDropPath === row.path || internalDropPath === row.path ? (
           <span
             data-dsh-project-file-drop-line={row.path}
             aria-hidden={true}
@@ -1466,13 +1484,18 @@ function ProjectPanel({
           event.dataTransfer.dropEffect = externalFiles ? 'copy' : 'move';
           if (externalFiles) {
             setExternalDropPath('');
+            setInternalDropPath(null);
             setRootDropActive(true);
-          } else if (sortMode !== 'manual') setRootDropActive(true);
+          } else if (sortMode !== 'manual') {
+            setInternalDropPath(null);
+            setRootDropActive(true);
+          }
         }}
         onTreeDragLeave={(event) => {
           if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
           setRootDropActive(false);
           setExternalDropPath(null);
+          setInternalDropPath(null);
         }}
         onTreeDrop={(event) => {
           const externalFiles = dataTransferIncludesFiles(event.dataTransfer);
@@ -1480,6 +1503,7 @@ function ProjectPanel({
           const overRow =
             event.target instanceof Element ? event.target.closest('.dsh-editor-tree-row') !== null : false;
           setRootDropActive(false);
+          setInternalDropPath(null);
           if (overRow) return;
           event.preventDefault();
           if (sources.length === 0) {
