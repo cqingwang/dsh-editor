@@ -118,7 +118,7 @@ test('directories aggregate descendant git statuses as a tint, not a letter', ()
 test('tree drag-and-drop moves entries and refuses self-nesting', () => {
   assert.match(client, /const moveEntry =\s+React\.useCallback/);
   assert.match(client, /onDragStart/);
-  assert.match(client, /onDrop=\{\(source, target\) => void moveEntry\(source, target\)\}/);
+  assert.match(client, /onDrop=\{\(source, target\) => moveEntry\(source, target\)\}/);
   assert.match(client, /moveIntoSelf/);
 });
 

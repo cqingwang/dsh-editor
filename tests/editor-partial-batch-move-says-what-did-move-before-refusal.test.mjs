@@ -18,7 +18,10 @@ const describeMoved = new Function(
  */
 const dictionaries = {
   'editor.moveConflict': { zh: '{path} 已存在，未移动', en: '{path} already exists; nothing was moved' },
-  'editor.movePartial': { zh: '已移动 {moved}；{path} 已存在，未移动', en: 'Moved {moved}; {path} already exists and was left alone' },
+  'editor.movePartial': {
+    zh: '已移动 {moved}；{path} 已存在，未移动',
+    en: 'Moved {moved}; {path} already exists and was left alone',
+  },
 };
 function translator(language) {
   return (key, params = {}) => {
@@ -54,16 +57,13 @@ test('the tree notice is built from the plan, after the refresh', () => {
   /* Round 113 routes the summary through `describeMoveResult` first, so a clean
      move can be acknowledged as well as a partial one. */
   assert.match(block, /const summary = describeMoveResult\(\{[\s\S]*?moved: entries\.map/);
-  assert.match(
-    block,
-    /describeMoved\(\s+entries\.map\(\(\[, to\]\) => to\),\s+summary\.blocked,\s+t,\s+\);/u,
-  );
+  assert.match(block, /describeMoved\(\s+entries\.map\(\(\[, to\]\) => to\),\s+summary\.blocked,\s+t,\s+\);/u);
   /* The wording must come from the plugin translator, not `navigator.language`:
      a zh UI on an en-US browser rendered English there. */
   assert.doesNotMatch(block, /navigator\.language/);
   assert.match(block, /const moveNotice =\s+summary === null/u);
-  /* The notice has to land after `refreshTree`, which clears `treeError`. */
+  /* The notice is returned only after `refreshTree` has made the tree current. */
   const refreshAt = block.indexOf('await refreshTree();');
-  const noticeAt = block.indexOf('setTreeError(moveNotice);');
+  const noticeAt = block.indexOf('return moveNotice;');
   assert.ok(refreshAt >= 0 && noticeAt > refreshAt, 'the notice must follow the refresh');
 });

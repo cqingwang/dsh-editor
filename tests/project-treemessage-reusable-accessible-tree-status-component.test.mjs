@@ -19,15 +19,21 @@ test('TreeMessage is a reusable accessible tree status component', async () => {
   assert.match(index, /TreeMessage/u);
 });
 
-test('Project tree maps loading, errors, misses and truncation to semantic states', async () => {
+test('Project tree maps loading, empty, misses and truncation to semantic TreeMessage states', async () => {
   const panel = await read('src/client/components/project/ProjectPanel.tsx');
 
   assert.match(panel, /state='loading'[\s\S]*?busy=\{true\}/u);
   assert.match(panel, /state='empty'/u);
-  assert.match(panel, /state='error'[\s\S]*?role='alert'[\s\S]*?live='assertive'/u);
   assert.match(panel, /state='search-error'[\s\S]*?role='alert'[\s\S]*?live='assertive'/u);
   assert.match(panel, /state='no-matches'/u);
   assert.match(panel, /state='truncated'/u);
+});
+
+test('Project error notices use alert semantics in the shared notice bar', async () => {
+  const panel = await read('src/client/components/project/ProjectPanel.tsx');
+  assert.match(panel, /id: 'tree-error',\s+tone: 'error'/u);
+  assert.match(panel, /role=\{isError \? 'alert' : 'status'\}/u);
+  assert.match(panel, /aria-live=\{isError \? 'assertive' : 'polite'\}/u);
 });
 
 test('TreeMessage is present in the built client UI prelude', async () => {

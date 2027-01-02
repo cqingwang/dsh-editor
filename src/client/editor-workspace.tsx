@@ -8754,9 +8754,9 @@ function EditorWorkspace({
           const existing = new Set([...rows.map((row) => row.path), ...taken]);
           const plan = planMoves(sources, targetDirectory, existing);
           if (plan.moves.length === 0) {
-            if (plan.intoSelf.length > 0) setTreeError(t('editor.moveIntoSelf'));
-            else if (plan.conflicts.length > 0) setTreeError(t('editor.moveConflict', { path: plan.conflicts[0].to }));
-            return;
+            if (plan.intoSelf.length > 0) return t('editor.moveIntoSelf');
+            if (plan.conflicts.length > 0) return t('editor.moveConflict', { path: plan.conflicts[0].to });
+            return null;
           }
           const moved: Record<string, string> = {};
           try {
@@ -8795,8 +8795,7 @@ function EditorWorkspace({
             await refreshTree();
             await loadGit();
             /* After the refresh, not before: `refreshTree` reloads the root and
-               that reload clears `treeError`, so a message set first was wiped
-               before it could be read. */ setTreeError(moveNotice);
+               the caller shows this notice only once tree and Git are current. */ return moveNotice;
           } catch (failure) {
             setTreeError(failure instanceof Error ? failure.message : String(failure));
           }
@@ -11905,7 +11904,7 @@ function EditorWorkspace({
                   })
                 }
                 rootContextMenuOpen={menu?.owner === 'project-root'}
-                onDrop={(source, target) => void moveEntry(source, target)}
+                onDrop={(source, target) => moveEntry(source, target)}
                 onUpload={(handles, target) => void uploadDroppedEntries(handles, target)}
                 onCancelUpload={() => {
                   uploadDropBusyRef.current.cancelRequested = true;

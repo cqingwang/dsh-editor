@@ -8,19 +8,13 @@ const component = await readFile(
   new URL('../src/client/components/project/project-search-index.ts', import.meta.url),
   'utf8',
 );
-const panel = await readFile(
-  new URL('../src/client/components/project/ProjectPanel.tsx', import.meta.url),
-  'utf8',
-);
+const panel = await readFile(new URL('../src/client/components/project/ProjectPanel.tsx', import.meta.url), 'utf8');
 const workspace = await readFile(new URL('../src/client/editor-workspace.tsx', import.meta.url), 'utf8');
 const locales = await readFile(new URL('../src/client/locales.ts', import.meta.url), 'utf8');
 const host = await readFile(new URL('../lib/index.js', import.meta.url), 'utf8');
 
 function loadSearchIndexFunction(name) {
-  return loadTypeScriptFunction(
-    component.slice(component.indexOf(`export function ${name}(`), component.length),
-    name,
-  );
+  return loadTypeScriptFunction(component.slice(component.indexOf(`export function ${name}(`), component.length), name);
 }
 
 function createFakeReact() {
@@ -100,14 +94,7 @@ function loadSearchIndexHook(fakeReact, callFs) {
     'searchIndexStatusNeedsUpdate',
     'searchIndexActionFailureMessage',
     `${hookCode}\nreturn useProjectSearchIndexActions;`,
-  )(
-    fakeReact.React,
-    callFs,
-    advanceRequest,
-    requestOwns,
-    statusNeedsUpdate,
-    failureMessage,
-  );
+  )(fakeReact.React, callFs, advanceRequest, requestOwns, statusNeedsUpdate, failureMessage);
 }
 
 const waitForAutomaticUpdate = () => new Promise((resolve) => setTimeout(resolve, 250));
@@ -239,10 +226,7 @@ test('a watcher-verified complete index skips the automatic update request', asy
 
 test('the Host keeps its workspace watcher warm across quick Editor re-entry', () => {
   assert.match(host, /WORKSPACE_WATCHER_IDLE_CLOSE_MS = 30 \* 60 \* 1000/u);
-  const response = host.slice(
-    host.indexOf('function workspaceWatchResponse('),
-    host.indexOf('function encodeSse('),
-  );
+  const response = host.slice(host.indexOf('function workspaceWatchResponse('), host.indexOf('function encodeSse('));
   assert.match(response, /let detached = false/u);
   assert.match(response, /if \(detached\) return/u);
   assert.match(response, /detached = true/u);
@@ -250,15 +234,14 @@ test('the Host keeps its workspace watcher warm across quick Editor re-entry', (
 });
 
 test('Project owns the visible index progress strip and automatic prebuild wiring', () => {
-  assert.match(panel, /data-dsh-project-index-progress=''/u);
+  assert.match(panel, /'data-dsh-project-index-progress': ''/u);
   assert.match(panel, /role='progressbar'/u);
-  assert.match(panel, /data-dsh-index-cancel=''/u);
+  assert.match(panel, /'data-dsh-index-cancel': ''/u);
+  assert.match(panel, /id: 'search-index-progress'/u);
+  assert.match(panel, /<ProjectNoticeBar notices=\{projectNotices\} \/>/u);
   assert.match(panel, /searchIndexPrebuildProgress/u);
   assert.match(panel, /ariaBusy=\{uploadBusy \|\| searchIndexRebuilding \|\| searchIndexClearing/u);
-  assert.match(
-    workspace,
-    /useProjectSearchIndexActions\(flashStatus, t, searchDirectoryRules, root\)/u,
-  );
+  assert.match(workspace, /useProjectSearchIndexActions\(flashStatus, t, searchDirectoryRules, root\)/u);
   assert.match(workspace, /searchIndexRebuilding=\{projectSearchIndexActions\.rebuilding\}/u);
   assert.match(workspace, /onCancelSearchIndex=\{projectSearchIndexActions\.cancel\}/u);
   for (const key of [

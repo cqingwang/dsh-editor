@@ -99,9 +99,9 @@ export const styles: EditorStyleSheet = {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    /* IDEA's stripe is a thin rail; 42px wasted a readable column of tree width. */
-    flex: '0 0 36px',
-    width: 36,
+    /* Keep the Project/Commit/Terminal/Harness rail tight against the tree. */
+    flex: '0 0 30px',
+    width: 30,
     minHeight: 0,
     paddingTop: 6,
     gap: 2,

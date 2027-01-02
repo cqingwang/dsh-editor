@@ -114,7 +114,7 @@ test('dragging a row inside a multi-row selection moves the whole selection', ()
 
 test('a multi-row move refuses to drop a directory into itself', () => {
   /* The refusal is decided by the planner, before any rename runs. */
-  assert.match(source, /if \(plan\.intoSelf\.length > 0\) setTreeError\(t\('editor\.moveIntoSelf'\)\);/);
+  assert.match(source, /if \(plan\.intoSelf\.length > 0\) return t\('editor\.moveIntoSelf'\);/);
   assert.match(terminalSource, /target === source \|\| target\.startsWith\(`\$\{source\}\/`\)/);
 });
 

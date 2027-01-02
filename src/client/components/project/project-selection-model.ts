@@ -158,6 +158,24 @@ export function projectTreeSelectionAfterPointer(
 }
 
 /**
+ * Preserve an existing multi-selection when a plain pointerdown lands on one of
+ * its rows. The follow-up click collapses it if the gesture was not a drag, so
+ * dragstart still receives every selected path instead of only the pressed row.
+ */
+export function projectTreePointerPreservesMultiSelection(
+  request:
+    | Pick<ProjectTreeSelectionRequest, 'selection' | 'path' | 'metaKey' | 'ctrlKey' | 'shiftKey'>
+    | null
+    | undefined,
+): boolean {
+  if (request?.metaKey === true || request?.ctrlKey === true || request?.shiftKey === true) return false;
+  const path = typeof request?.path === 'string' ? request.path : '';
+  if (path === '') return false;
+  const selection = new Set(request?.selection instanceof Set ? request.selection : []);
+  return selection.size > 1 && selection.has(path);
+}
+
+/**
  * Resolve the visible row that should own a keyboard context menu.
  *
  * The Project tree focuses its scroll container rather than individual rows,

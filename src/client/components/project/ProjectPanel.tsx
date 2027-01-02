@@ -1,6 +1,6 @@
 import React from 'react';
 import { styles } from '../../ui/styles';
-import { EDITOR_TEXT_STYLE } from '../editor/editor-style-model';
+import { EDITOR_FONT_SIZE_SCALE, EDITOR_TEXT_STYLE } from '../editor/editor-style-model';
 import { Icon, POPUP_ICON_SIZE } from '../ui/Icon';
 import { ContextMenu, type MenuEntry } from '../ui/Menu';
 import { PanelToolbar } from '../ui/PanelToolbar';
@@ -13,6 +13,7 @@ import {
   projectPrimaryHiddenByCollapse,
   projectSelectionAfterDirectoryCollapse,
   projectSpeedSearchSelectionAfterViewChange,
+  projectTreePointerPreservesMultiSelection,
   type ProjectTreeSelectionModifiers,
 } from './project-selection-model';
 import {
@@ -82,6 +83,137 @@ interface SearchIndexProgress {
   totalFiles: number;
   contentBytes: number;
 }
+interface ProjectNoticeAction {
+  label: string;
+  ariaLabel?: string;
+  title?: string;
+  dataAttributes?: Record<string, string>;
+  onClick: () => void;
+}
+interface ProjectNoticeProgress {
+  percent: number | null;
+  showPercent?: boolean;
+  ariaLabel: string;
+  ariaValueNow?: number;
+  ariaValueText?: string;
+}
+interface ProjectNotice {
+  id: string;
+  text: string;
+  tone?: 'info' | 'error';
+  progress?: ProjectNoticeProgress;
+  action?: ProjectNoticeAction;
+  dataAttributes?: Record<string, string>;
+}
+const PROJECT_NOTICE_ACTION_STYLE: React.CSSProperties = {
+  flex: '0 0 auto',
+  border: '1px solid var(--dsw-alias-separator-secondary, rgba(127,127,127,0.35))',
+  background: 'transparent',
+  color: 'inherit',
+  borderRadius: 4,
+  padding: '0 6px',
+  font: 'inherit',
+  cursor: 'pointer',
+};
+/** Shared bottom notice bar for every Project task, progress and error message. */
+function ProjectNoticeBar({ notices }: { notices: ProjectNotice[] }) {
+  if (notices.length === 0) return null;
+  return (
+    <div
+      data-dsh-project-notice-bar=''
+      style={{
+        flex: 'none',
+        borderTop: '1px solid var(--dsw-alias-separator-secondary, rgba(127,127,127,0.22))',
+      }}>
+      {notices.map((notice) => {
+        const progress = notice.progress;
+        const isError = notice.tone === 'error';
+        return (
+          <div
+            key={notice.id}
+            data-dsh-project-notice={notice.id}
+            {...(notice.dataAttributes ?? {})}
+            style={{
+              padding: '5px 8px',
+            }}>
+            <div
+              role={isError ? 'alert' : 'status'}
+              aria-live={isError ? 'assertive' : 'polite'}
+              aria-atomic='true'
+              style={{
+                color: isError ? 'var(--dsw-alias-label-primary)' : 'var(--dsw-alias-label-secondary)',
+                ...EDITOR_TEXT_STYLE.label,
+                fontSize: EDITOR_FONT_SIZE_SCALE.symbol,
+                lineHeight: '16px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                minWidth: 0,
+              }}>
+              <span
+                title={notice.text}
+                style={{
+                  minWidth: 0,
+                  flex: '1 1 auto',
+                  overflow: progress === undefined ? 'visible' : 'hidden',
+                  textOverflow: progress === undefined ? undefined : 'ellipsis',
+                  whiteSpace: progress === undefined ? 'normal' : 'nowrap',
+                  overflowWrap: 'anywhere',
+                }}>
+                {notice.text}
+              </span>
+              {progress !== undefined && progress.percent !== null && progress.showPercent !== false ? (
+                <span
+                  style={{
+                    flex: '0 0 auto',
+                  }}>{`${progress.percent}%`}</span>
+              ) : null}
+              {notice.action === undefined ? null : (
+                <button
+                  type='button'
+                  {...(notice.action.dataAttributes ?? {})}
+                  aria-label={notice.action.ariaLabel}
+                  title={notice.action.title}
+                  onClick={notice.action.onClick}
+                  style={PROJECT_NOTICE_ACTION_STYLE}>
+                  {notice.action.label}
+                </button>
+              )}
+            </div>
+            {progress === undefined ? null : (
+              <div
+                role='progressbar'
+                aria-label={progress.ariaLabel}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress.ariaValueNow}
+                aria-valuetext={progress.ariaValueText}
+                data-indeterminate={progress.percent === null ? 'true' : undefined}
+                style={{
+                  height: 2,
+                  marginTop: 3,
+                  background: 'var(--dsw-alias-bg-hover, rgba(127,127,127,0.18))',
+                  borderRadius: 2,
+                  overflow: 'hidden',
+                  position: 'relative',
+                }}>
+                <div
+                  className={progress.percent === null ? 'dsh-editor-project-index-progress-indeterminate' : undefined}
+                  style={{
+                    width: progress.percent === null ? '36%' : `${progress.percent}%`,
+                    height: '100%',
+                    background: 'var(--dsw-alias-state-business-primary)',
+                    transition: progress.percent === null ? undefined : 'width 120ms linear',
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 interface CreateState {
   kind?: 'file' | 'directory';
   parent?: string;
@@ -141,7 +273,7 @@ export interface ProjectPanelProps {
   onContextMenu: (payload: ProjectTreeContextMenuPayload) => void;
   onRootContextMenu: (payload: { x: number; y: number }) => void;
   rootContextMenuOpen: boolean;
-  onDrop: (sources: string[], destination: string) => void;
+  onDrop: (sources: string[], destination: string) => Promise<string | null | undefined>;
   onUpload: (handles: ProjectDropHandles, targetDirectory: string) => void;
   onCancelUpload: () => void;
   uploadBusy: boolean;
@@ -215,7 +347,7 @@ function ProjectPanel({
   onContextMenu,
   onRootContextMenu,
   rootContextMenuOpen,
-  onDrop,
+  onDrop: onDropMove,
   onUpload,
   onCancelUpload,
   uploadBusy,
@@ -279,6 +411,21 @@ function ProjectPanel({
   const [internalDropPath, setInternalDropPath] = React.useState<string | null>(null);
   const [toolbarDropActive, setToolbarDropActive] = React.useState(false);
   const [manualDrop, setManualDrop] = React.useState(null);
+  const [moveNotice, setMoveNotice] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    setMoveNotice(null);
+  }, [root]);
+  React.useEffect(() => {
+    if (error !== null) setMoveNotice(null);
+  }, [error]);
+  const onDrop = (sources: string[], destination: string): void => {
+    setMoveNotice(null);
+    void onDropMove(sources, destination)
+      .then((nextNotice) => {
+        if (typeof nextNotice === 'string' && nextNotice !== '') setMoveNotice(nextNotice);
+      })
+      .catch(() => {});
+  };
   const uploadExternalWorkspaceDrop = (event: React.DragEvent<HTMLElement>, targetDirectory: string): void => {
     const handles = captureDroppedWorkspaceHandles(event.dataTransfer);
     if (typeof onUpload === 'function') onUpload(handles, targetDirectory);
@@ -942,38 +1089,6 @@ function ProjectPanel({
       emptyMessage !== '' ? (
         <TreeMessage state='empty'>{emptyMessage}</TreeMessage>
       ) : null}
-      {error !== null ? (
-        <TreeMessage
-          state='error'
-          role='alert'
-          live='assertive'>
-          <span
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              minWidth: 0,
-            }}>
-            <span
-              style={{
-                minWidth: 0,
-                overflowWrap: 'anywhere',
-              }}>
-              {error}
-            </span>
-            <button
-              type='button'
-              style={styles.conflictAction}
-              onClick={() => {
-                onRefresh();
-                window.setTimeout(() => treeRef.current?.focus(), 0);
-              }}>
-              {t('editor.refresh')}
-            </button>
-          </span>
-        </TreeMessage>
-      ) : null}
       {searchError !== null && search.trim() !== '' ? (
         <TreeMessage
           state='search-error'
@@ -1002,6 +1117,76 @@ function ProjectPanel({
       {searchTruncated ? <TreeMessage state='truncated'>{t('editor.treeSearchTruncated')}</TreeMessage> : null}
     </React.Fragment>
   );
+  const projectNotices: ProjectNotice[] = [];
+  if (error !== null) {
+    projectNotices.push({
+      id: 'tree-error',
+      tone: 'error',
+      text: error,
+      action: {
+        label: t('editor.refresh'),
+        onClick: () => {
+          onRefresh();
+          window.setTimeout(() => treeRef.current?.focus(), 0);
+        },
+      },
+    });
+  } else if (moveNotice !== null) {
+    projectNotices.push({
+      id: 'tree-notice',
+      text: moveNotice,
+    });
+  }
+  if (uploadProgress !== null && uploadProgress !== undefined) {
+    projectNotices.push({
+      id: 'upload-progress',
+      text: t('editor.uploadProgressCurrent', {
+        name: uploadProgress.name,
+        index: uploadProgress.index,
+        count: uploadProgress.count,
+        loaded: formatUploadBytes(uploadProgress.loaded),
+        total: formatUploadBytes(uploadProgress.total),
+      }),
+      progress: {
+        percent: progressPercent,
+        showPercent: true,
+        ariaLabel: t('editor.uploadingItems', {
+          count: uploadProgress.count,
+        }),
+        ariaValueNow: progressPercent,
+      },
+      action: {
+        label: t('editor.uploadCancel'),
+        ariaLabel: t('editor.uploadCancel'),
+        title: t('editor.uploadCancel'),
+        dataAttributes: { 'data-dsh-upload-cancel': '' },
+        onClick: onCancelUpload,
+      },
+    });
+  }
+  if (searchIndexRebuilding || searchIndexClearing) {
+    projectNotices.push({
+      id: 'search-index-progress',
+      text: searchIndexVisibleLabel,
+      progress: {
+        percent: searchIndexHasKnownTotal ? searchIndexPercent : null,
+        showPercent: searchIndexRebuilding && searchIndexHasKnownTotal,
+        ariaLabel: searchIndexLabel,
+        ariaValueNow: searchIndexRebuilding && searchIndexHasKnownTotal ? searchIndexPercent : undefined,
+        ariaValueText: searchIndexLabel,
+      },
+      action: searchIndexRebuilding
+        ? {
+            label: t('editor.searchIndexCancelShort'),
+            ariaLabel: t('editor.searchIndexCancelRebuild'),
+            title: t('editor.searchIndexCancelRebuild'),
+            dataAttributes: { 'data-dsh-index-cancel': '' },
+            onClick: onCancelSearchIndex,
+          }
+        : undefined,
+      dataAttributes: { 'data-dsh-project-index-progress': '' },
+    });
+  }
   return (
     <React.Fragment>
       {viewMenu === null ? null : (
@@ -1118,167 +1303,6 @@ function ProjectPanel({
         onDragOver={handleToolbarDragOver}
         onDrop={handleToolbarDrop}
       />
-      {searchIndexRebuilding || searchIndexClearing ? (
-        <div
-          data-dsh-project-index-progress=''
-          style={{
-            padding: '5px 8px',
-            borderBottom: '1px solid var(--dsw-alias-separator-secondary, rgba(127,127,127,0.22))',
-          }}>
-          <div
-            role='status'
-            aria-label={searchIndexLabel}
-            style={{
-              color: 'var(--dsw-alias-label-secondary)',
-              ...EDITOR_TEXT_STYLE.label,
-              lineHeight: '16px',
-              display: 'flex',
-              gap: 6,
-            }}>
-            <span
-              title={searchIndexLabel}
-              style={{
-                minWidth: 0,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}>
-              {searchIndexVisibleLabel}
-            </span>
-            {searchIndexRebuilding && searchIndexHasKnownTotal ? (
-              <span
-                style={{
-                  flex: '0 0 auto',
-                }}>{`${searchIndexPercent}%`}</span>
-            ) : null}
-            {searchIndexRebuilding ? (
-              <button
-                type='button'
-                data-dsh-index-cancel=''
-                aria-label={t('editor.searchIndexCancelRebuild')}
-                title={t('editor.searchIndexCancelRebuild')}
-                onClick={onCancelSearchIndex}
-                style={{
-                  flex: '0 0 auto',
-                  border: '1px solid var(--dsw-alias-separator-secondary, rgba(127,127,127,0.35))',
-                  background: 'transparent',
-                  color: 'inherit',
-                  borderRadius: 4,
-                  padding: '0 6px',
-                  font: 'inherit',
-                  cursor: 'pointer',
-                }}>
-                {t('editor.searchIndexCancelShort')}
-              </button>
-            ) : null}
-          </div>
-          <div
-            role='progressbar'
-            aria-label={searchIndexLabel}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={searchIndexRebuilding && searchIndexHasKnownTotal ? searchIndexPercent : undefined}
-            aria-valuetext={searchIndexLabel}
-            data-indeterminate={searchIndexHasKnownTotal ? undefined : 'true'}
-            style={{
-              height: 2,
-              marginTop: 3,
-              background: 'var(--dsw-alias-bg-hover, rgba(127,127,127,0.18))',
-              borderRadius: 2,
-              overflow: 'hidden',
-              position: 'relative',
-            }}>
-            <div
-              className={searchIndexHasKnownTotal ? undefined : 'dsh-editor-project-index-progress-indeterminate'}
-              style={{
-                width: searchIndexHasKnownTotal ? `${searchIndexPercent}%` : '36%',
-                height: '100%',
-                background: 'var(--dsw-alias-state-business-primary)',
-                transition: searchIndexHasKnownTotal ? 'width 120ms linear' : undefined,
-              }}
-            />
-          </div>
-        </div>
-      ) : null}
-      {uploadProgress === null || uploadProgress === undefined ? null : (
-        <div
-          style={{
-            padding: '5px 8px',
-            borderBottom: '1px solid var(--dsw-alias-separator-secondary, rgba(127,127,127,0.22))',
-          }}>
-          <div
-            role='status'
-            style={{
-              color: 'var(--dsw-alias-label-secondary)',
-              ...EDITOR_TEXT_STYLE.label,
-              lineHeight: '16px',
-              display: 'flex',
-              gap: 6,
-            }}>
-            <span
-              style={{
-                minWidth: 0,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}>
-              {t('editor.uploadProgressCurrent', {
-                name: uploadProgress.name,
-                index: uploadProgress.index,
-                count: uploadProgress.count,
-                loaded: formatUploadBytes(uploadProgress.loaded),
-                total: formatUploadBytes(uploadProgress.total),
-              })}
-            </span>
-            <span
-              style={{
-                flex: '0 0 auto',
-              }}>{`${progressPercent}%`}</span>
-            <button
-              type='button'
-              data-dsh-upload-cancel=''
-              aria-label={t('editor.uploadCancel')}
-              title={t('editor.uploadCancel')}
-              onClick={onCancelUpload}
-              style={{
-                flex: '0 0 auto',
-                border: '1px solid var(--dsw-alias-separator-secondary, rgba(127,127,127,0.35))',
-                background: 'transparent',
-                color: 'inherit',
-                borderRadius: 4,
-                padding: '0 6px',
-                font: 'inherit',
-                cursor: 'pointer',
-              }}>
-              {t('editor.uploadCancel')}
-            </button>
-          </div>
-          <div
-            role='progressbar'
-            aria-label={t('editor.uploadingItems', {
-              count: uploadProgress.count,
-            })}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progressPercent}
-            style={{
-              height: 2,
-              marginTop: 3,
-              background: 'var(--dsw-alias-bg-hover, rgba(127,127,127,0.18))',
-              borderRadius: 2,
-              overflow: 'hidden',
-            }}>
-            <div
-              style={{
-                width: `${progressPercent}%`,
-                height: '100%',
-                background: 'var(--dsw-alias-state-business-primary)',
-                transition: 'width 120ms linear',
-              }}
-            />
-          </div>
-        </div>
-      )}
       {searchOpen ? (
         <div style={styles.treeSearchRow}>
           <Icon
@@ -1518,11 +1542,22 @@ function ProjectPanel({
           if (event.button !== 0) return;
           if (event.target instanceof Element && event.target.closest('input') !== null) return;
           treeRef.current?.focus();
-          selectVisibleRow(row, event);
+          if (
+            !projectTreePointerPreservesMultiSelection({
+              selection,
+              path: row.path,
+              metaKey: event.metaKey,
+              ctrlKey: event.ctrlKey,
+              shiftKey: event.shiftKey,
+            })
+          ) {
+            selectVisibleRow(row, event);
+          }
         }}
         onRowClick={(state, event) => {
           const { row, isDirectory } = state;
           if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+          if (selection.size > 1 && selection.has(row.path)) selectVisibleRow(row, {});
           if (isDirectory) {
             if (row.root !== true && openDirectoriesSingleClick === true) onToggle(row.path);
           } else if (singleClickOpen === true) onOpenPreview(row.path);
@@ -1560,6 +1595,8 @@ function ProjectPanel({
           onToggle(row.path);
         }}
       />
+
+      <ProjectNoticeBar notices={projectNotices} />
     </React.Fragment>
   );
 }

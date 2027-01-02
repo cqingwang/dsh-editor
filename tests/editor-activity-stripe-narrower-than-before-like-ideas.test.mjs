@@ -32,8 +32,8 @@ test("the activity stripe is narrower than before, like IDEA's", () => {
   const block = source.slice(start, source.indexOf('      stripeItem: {', start));
   const width = /flex: '0 0 (\d+)px'/.exec(block);
   assert.notEqual(width, null, 'the stripe needs an explicit width');
-  /* IDEA's stripe is ~40px; it was 42 and now has to be a little tighter. */
-  assert.ok(Number(width[1]) <= 38, `stripe width ${width[1]} should be at most 38px`);
+  /* The Project/Commit/Terminal/Harness rail was 36px and is tightened to 30px. */
+  assert.ok(Number(width[1]) <= 32, `stripe width ${width[1]} should be at most 32px`);
   assert.match(block, new RegExp(`width: ${width[1]},`));
 });
 
