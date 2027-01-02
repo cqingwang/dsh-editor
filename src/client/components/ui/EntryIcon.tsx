@@ -1,6 +1,8 @@
 import React from 'react';
 import { EDITOR_FONT_SIZE_SCALE } from '../editor/editor-style-model';
 import { fileBadge } from './file-badge';
+import { IdeaFileIcon } from './IdeaFileIcon';
+import { ideaFileIconForPath } from './idea-file-icon-model';
 import { Icon } from './Icon';
 import { primitives } from '../../foundation';
 
@@ -22,6 +24,15 @@ export function EntryIcon({ entry, expanded = false }: EntryIconProps) {
       <Icon
         name={entry.root ? 'folderOpen' : expanded ? 'folderOpen' : 'folder'}
         size={18}
+      />
+    );
+  }
+  const ideaKind = ideaFileIconForPath(entry.path);
+  if (ideaKind !== null) {
+    return (
+      <IdeaFileIcon
+        kind={ideaKind}
+        size={16}
       />
     );
   }

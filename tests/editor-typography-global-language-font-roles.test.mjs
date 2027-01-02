@@ -76,7 +76,7 @@ test('Project and Commit tree rows use the shared semantic scale', () => {
   const commitRow = styleBlock(uiStyles, 'commitTreeNode', 'commitDirRow');
   const commitPath = styleBlock(uiStyles, 'commitFileDir', 'commitFileDirText');
   const lineCounts = styleBlock(uiStyles, 'lineCounts', 'lineCountAdd');
-  assert.match(projectRow, /fontSize: EDITOR_FONT_SIZE_SCALE\.control/u);
+  assert.match(projectRow, /fontSize: EDITOR_FONT_SIZE_SCALE\.body/u);
   assert.match(projectRootPath, /fontSize: EDITOR_FONT_SIZE_SCALE\.caption/u);
   assert.match(commitRow, /fontSize: EDITOR_FONT_SIZE_SCALE\.body/u);
   assert.match(commitPath, /fontSize: EDITOR_FONT_SIZE_SCALE\.caption/u);

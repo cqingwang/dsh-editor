@@ -33,3 +33,11 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 `https://jsr.io/@std/path/1.0.8`, retrieved from the official JSR registry.
 The modules carry their original Deno authors / Browserify MIT notices.
 They are distributed under the same MIT license text above.
+
+## JetBrains IntelliJ file-type icons
+
+The IDEA-aligned file-type glyphs in `src/client/components/ui/IdeaFileIcon.tsx`
+are derived from the JetBrains IntelliJ Platform and bundled language-plugin
+icon artwork. They are Copyright 2000-2025 JetBrains s.r.o. and contributors
+and are used under the Apache License 2.0
+(https://www.apache.org/licenses/LICENSE-2.0).

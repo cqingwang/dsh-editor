@@ -1475,7 +1475,7 @@ export const styles: Record<string, CSSProperties> = {
     height: 20,
     paddingRight: 8,
     color: 'var(--dsh-editor-tree-text, #000000)',
-    fontSize: EDITOR_FONT_SIZE_SCALE.control,
+    fontSize: EDITOR_FONT_SIZE_SCALE.body,
     lineHeight: '20px',
     whiteSpace: 'nowrap',
     cursor: 'pointer',

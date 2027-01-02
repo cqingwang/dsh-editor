@@ -180,9 +180,14 @@ test('the action strip measures the pane width instead of shrink-wrapping its ac
   assert.match(compact, /id: action\.id,\n\s+label: action\.label,\n\s+shortcut: action\.active === true \? '✓' : '',\n\s+disabled: action\.disabled === true,\n\s+active: typeof action\.active === 'boolean' \? action\.active : undefined,\n\s+run: \(\) => action\.onClick\?\.\(\)/);
 });
 
-test('the tree prefers the host file artwork and keeps the badge fallback', () => {
+test('the tree prefers IDEA file artwork and keeps host and badge fallbacks', () => {
   assert.match(source, /require\('@deepseek-ai\/dsh-client-ui-primitives'\)/);
   assert.match(entryIconSource, /primitives\?\.FileTypeIcon/);
+  assert.match(entryIconSource, /ideaFileIconForPath\(entry\.path\)/);
+  assert.ok(
+    entryIconSource.indexOf('ideaFileIconForPath(entry.path)') < entryIconSource.indexOf('const HostFileTypeIcon'),
+    'IDEA file artwork should resolve before the host icon fallback',
+  );
   assert.match(entryIconSource, /<HostFileTypeIcon[\s\S]*?path=\{entry\.path\}[\s\S]*?size=\{16\}/);
   assert.match(entryIconSource, /const badge = fileBadge\(entry\.path\);/);
   assert.match(fileBadgeSource, /export function fileBadge\(/);

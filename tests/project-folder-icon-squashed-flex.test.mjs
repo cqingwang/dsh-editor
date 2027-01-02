@@ -77,12 +77,13 @@ test('normal folders use IDEA grey-blue and Git-ignored rows keep white with oli
   assert.match(injectedCss, /--dsh-editor-tree-ignored-text: \$\{IDEA_LIGHT_EDITOR_CHROME\.ignoredText\};/u);
 });
 
-test('the tree label is one step larger than before', () => {
+test('the Project tree label stays one size below the editor code font', () => {
   const row = styleBlock('treeRow');
-  assert.match(row, /fontSize: EDITOR_FONT_SIZE_SCALE\.control/u);
+  assert.match(row, /fontSize: EDITOR_FONT_SIZE_SCALE\.body/u);
   const typography = readFileSync(
     new URL('../src/client/components/editor/editor-style-model.ts', import.meta.url),
     'utf8',
   );
-  assert.match(typography, /control: 14/u);
+  assert.match(typography, /body: 13/u);
+  assert.match(typography, /export const EDITOR_CODE_FONT_SIZE = 14;/u);
 });
